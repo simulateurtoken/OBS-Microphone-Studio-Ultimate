@@ -4,6 +4,14 @@ const {verifyFile}=require('./update-signature.cjs');
 function validConfig(c){return !!c&&typeof c.owner==='string'&&typeof c.repo==='string'&&!['.','..'].includes(c.repo)&&/^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/.test(c.owner)&&/^[A-Za-z0-9_.-]+$/.test(c.repo)&&typeof c.publisherName==='string'&&c.publisherName.trim().length>0;}
 function feedMatches(feed,c){return validConfig(c)&&c.publisherName.includes('CN=')&&feed?.provider==='github'&&feed.owner===c.owner&&feed.repo===c.repo&&Array.isArray(feed.publisherName)&&feed.publisherName.length===1&&feed.publisherName[0]===c.publisherName;}
 function installUpdates({app,ipcMain,send}){
+ // Packaged Store apps are serviced by Microsoft Store, never by an external NSIS updater.
+ if(process.windowsStore===true){
+  ipcMain.handle('updates:check',async()=>({ok:true,message:'Les mises à jour sont gérées par le Microsoft Store.'}));
+  ipcMain.handle('updates:install',async()=>false);
+  send({message:'Mises à jour gérées par le Microsoft Store.',downloaded:false});
+  return;
+ }
+
  let updater,readyFile=null,checking=false;
  let enabled=false;
  if(app.isPackaged&&process.platform==='win32'&&validConfig(config)){

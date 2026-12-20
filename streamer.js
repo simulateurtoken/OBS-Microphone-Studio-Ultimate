@@ -21,7 +21,7 @@ window.studio.onDeckAction(async ({id,action})=>{try{window.studio.deckAck(id,!!
 el('deckStart').onclick=async()=>{const r=await window.studio.deckStart();el('deckStatus').textContent=r.ok?'Pont local actif : port '+r.port:r.error;el('deckToken').value=r.ok?r.token:'';};
 el('deckStop').onclick=async()=>{await window.studio.deckStop();el('deckToken').value='';el('deckStatus').textContent='Pont désactivé.';};
 el('deckCopy').onclick=()=>navigator.clipboard.writeText(el('deckToken').value);
-el('updateCheck').onclick=async()=>{const r=await window.studio.checkUpdate();if(!r.ok)el('updateStatus').textContent=r.message;};
+el('updateCheck').onclick=async()=>{const r=await window.studio.checkUpdate();if(r.message)el('updateStatus').textContent=r.message;};
 window.studio.onUpdate(d=>{el('updateStatus').textContent=d.message;el('updateInstall').disabled=!d.downloaded;});
 el('updateInstall').onclick=()=>{if(confirm('Fermer le logiciel et installer la mise à jour ?'))window.studio.installUpdate();};
 
