@@ -1,0 +1,17 @@
+node_modules/
+dist/
+unsigned/
+signed-app/
+signed-installer/
+release/
+*.exe
+*.blockmap
+*.streamDeckPlugin
+*.pfx
+*.p12
+*.pem
+*.key
+.env
+.env.*
+*.log
+audit-*.json

@@ -1,0 +1,86 @@
+name: SignPath - candidat stable signé
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    environment: signpath-release
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Valider la configuration de publication
+        run: node scripts/validate-release.cjs
+        env:
+          EXPECTED_REPOSITORY: ${{ github.repository }}
+      - run: npm ci
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=moderate
+      - run: npm audit --audit-level=high
+      - name: SBOM
+        run: npm sbom --sbom-format=cyclonedx --omit=dev > sbom.cdx.json
+        shell: bash
+      - run: node scripts/signpath-build.cjs app
+      - id: unsigned_app
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-app-exe
+          path: dist/win-unpacked/OBS Microphone Studio.exe
+          if-no-files-found: error
+      - uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_APP_ARTIFACT_CONFIG }}
+          github-artifact-id: ${{ steps.unsigned_app.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed-app
+      - name: Vérifier et intégrer le binaire signé
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem signed-app -Recurse -File -Filter 'OBS Microphone Studio.exe')
+          if ($files.Count -ne 1) { throw 'Binaire signé unique attendu' }
+          ./scripts/verify-signature.ps1 -File $files[0].FullName
+          Copy-Item -LiteralPath $files[0].FullName -Destination 'dist/win-unpacked/OBS Microphone Studio.exe' -Force
+      - run: node scripts/signpath-build.cjs installer
+      - id: unsigned_installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-installer
+          path: dist/OBS-Microphone-Studio-Setup-*-x64.exe
+          if-no-files-found: error
+      - uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_INSTALLER_ARTIFACT_CONFIG }}
+          github-artifact-id: ${{ steps.unsigned_installer.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed-installer
+      - name: Vérifier et préparer les fichiers définitifs
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem signed-installer -Recurse -File -Filter '*.exe')
+          if ($files.Count -ne 1) { throw 'Installateur signé unique attendu' }
+          ./scripts/verify-signature.ps1 -File $files[0].FullName
+          node scripts/release-metadata.cjs $files[0].FullName release
+          if ($LASTEXITCODE -ne 0) { throw 'Métadonnées invalides' }
+          Copy-Item sbom.cdx.json release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-release-candidate
+          path: release/
+          if-no-files-found: error

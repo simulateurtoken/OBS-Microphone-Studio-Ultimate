@@ -1,0 +1,43 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "UUID": "com.omsultimate.controller",
+  "Name": "Microphone Studio Ultimate",
+  "Author": "Microphone Studio Ultimate",
+  "Description": "Contrôle local des voix et de la soundboard.",
+  "Version": "2.0.0.1",
+  "SDKVersion": 2,
+  "CodePath": "plugin.js",
+  "Icon": "images/plugin",
+  "Category": "Microphone Studio Ultimate",
+  "CategoryIcon": "images/category",
+  "Nodejs": {
+    "Version": "24"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Software": {
+    "MinimumVersion": "7.1"
+  },
+  "Actions": [
+    {
+      "UUID": "com.omsultimate.controller.command",
+      "Name": "Commande OMS",
+      "Icon": "images/action",
+      "PropertyInspectorPath": "inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "images/key",
+          "TitleAlignment": "middle",
+          "FontSize": 12
+        }
+      ]
+    }
+  ]
+}
