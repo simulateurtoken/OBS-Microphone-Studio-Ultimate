@@ -1,0 +1,31 @@
+name: Captures réelles Windows - fiche Store
+on:
+  push:
+    branches: [store-screenshots]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Exécuter le vrai code Electron sous Windows et capturer les vues
+        shell: pwsh
+        run: |
+          & ./node_modules/.bin/electron.cmd scripts/store-screenshots.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Échec de capture' }
+          if ((Get-ChildItem store-screenshots/*.png).Count -ne 6) { throw 'Captures manquantes' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: captures-Microphone-Studio-Ultimate-Windows
+          path: store-screenshots/*.png
+          if-no-files-found: error
