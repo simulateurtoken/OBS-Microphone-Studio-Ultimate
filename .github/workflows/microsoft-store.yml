@@ -16,12 +16,12 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     env:
-      STORE_MODE: ${{ inputs.mode || 'test' }}
-      STORE_IDENTITY_NAME: ${{ vars.STORE_IDENTITY_NAME }}
-      STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
-      STORE_DISPLAY_NAME: ${{ vars.STORE_DISPLAY_NAME }}
-      STORE_PUBLISHER_DISPLAY_NAME: ${{ vars.STORE_PUBLISHER_DISPLAY_NAME }}
-      STORE_PACKAGE_VERSION: ${{ vars.STORE_PACKAGE_VERSION }}
+      STORE_MODE: ${{ inputs.mode || 'submission' }}
+      STORE_IDENTITY_NAME: ${{ vars.STORE_IDENTITY_NAME || 'Chpo.MicrophoneStudioUltimate' }}
+      STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER || 'CN=309DAB63-E680-4100-A555-C6CB80E63D25' }}
+      STORE_DISPLAY_NAME: ${{ vars.STORE_DISPLAY_NAME || 'Microphone Studio Ultimate' }}
+      STORE_PUBLISHER_DISPLAY_NAME: ${{ vars.STORE_PUBLISHER_DISPLAY_NAME || 'Chépo' }}
+      STORE_PACKAGE_VERSION: ${{ vars.STORE_PACKAGE_VERSION || '2.0.2.0' }}
     steps:
       - uses: actions/checkout@v4
         with:

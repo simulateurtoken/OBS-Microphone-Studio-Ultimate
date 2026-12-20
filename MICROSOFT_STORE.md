@@ -36,7 +36,10 @@ transmettre de pièce d'identité, de selfie, mot de passe ou code dans le chat.
    PublisherDisplayName et le nom d'application réservé. Il ne faut fournir
    aucune donnée de vérification personnelle ou secret. La version MSIX
    utilise quatre chiffres (dernière composante 0).
-4. Une fois la branche revue et fusionnée dans main, configurer dans GitHub
+4. La branche microsoft-store utilise maintenant les valeurs publiques de
+   l’identité attribuée par Partner Center ; chaque push construit un paquet
+   de soumission non signé, sans envoi ni publication. Le titulaire peut
+   remplacer ces valeurs dans GitHub
    Settings > Secrets and variables > Actions > Variables :
    - STORE_IDENTITY_NAME : Name exact attribué
    - STORE_PUBLISHER : Publisher exact attribué (CN=...)
@@ -44,7 +47,8 @@ transmettre de pièce d'identité, de selfie, mot de passe ou code dans le chat.
    - STORE_PUBLISHER_DISPLAY_NAME : nom public exact de l'éditeur
    - STORE_PACKAGE_VERSION : par exemple 2.0.2.0 pour une première version,
      à confirmer selon l'historique de soumission.
-   Lancer le workflow Microsoft Store - préparation MSIX en mode submission.
+   Après revue et fusion du workflow dans main, il peut aussi être lancé
+   manuellement en mode submission.
    Télécharger l'artefact msix-submission-non-signe. Ne pas utiliser le paquet
    de test pour une soumission. Ne pas rendre le paquet non signé directement
    accessible aux utilisateurs.

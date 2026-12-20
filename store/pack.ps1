@@ -17,15 +17,22 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path $Package)) { throw 'Échec de créat
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $Zip = [System.IO.Compression.ZipFile]::OpenRead($Package)
 try {
-  foreach ($Required in @('AppxManifest.xml','AppxBlockMap.xml','App/OBS Microphone Studio.exe','App/resources/app.asar','StoreAssets/StoreLogo.png')) {
-    if (-not ($Zip.Entries | Where-Object { $_.FullName.Replace('\','/') -eq $Required })) { throw "Entrée manquante : $Required" }
+  # MakeAppx uses OPC part names; handle Windows separators and percent-encoded spaces.
+  $Entries = @{}
+  foreach ($Item in $Zip.Entries) {
+    $Path = [Uri]::UnescapeDataString($Item.FullName.Replace([char]92,[char]47))
+    if ($Entries.ContainsKey($Path)) { throw "Entrée dupliquée : $Path" }
+    $Entries[$Path] = $Item
   }
-  $Entry = $Zip.Entries | Where-Object { $_.FullName -eq 'AppxManifest.xml' } | Select-Object -First 1
+  foreach ($Required in @('AppxManifest.xml','AppxBlockMap.xml','App/OBS Microphone Studio.exe','App/resources/app.asar','StoreAssets/StoreLogo.png')) {
+    if (-not $Entries.ContainsKey($Required)) { throw "Entrée manquante : $Required" }
+  }
+  $Entry = $Entries['AppxManifest.xml']
   $Reader = [System.IO.StreamReader]::new($Entry.Open())
   try { [xml]$ActualManifest = $Reader.ReadToEnd() } finally { $Reader.Dispose() }
   [xml]$ExpectedManifest = Get-Content store-stage/AppxManifest.xml -Raw
-  if ($ActualManifest.Package.Identity.Name -cne $ExpectedManifest.Package.Identity.Name -or $ActualManifest.Package.Identity.Publisher -cne $ExpectedManifest.Package.Identity.Publisher -or $ActualManifest.Package.Identity.Version -cne $ExpectedManifest.Package.Identity.Version) { throw 'Identité MSIX différente de la configuration' }
-  if ($Zip.Entries | Where-Object { $_.FullName.Replace('\','/') -eq 'App/resources/app-update.yml' }) { throw 'Flux de mise à jour externe interdit' }
+  if ($ActualManifest.Package.Identity.Name -cne $ExpectedManifest.Package.Identity.Name -or $ActualManifest.Package.Identity.Publisher -cne $ExpectedManifest.Package.Identity.Publisher -or $ActualManifest.Package.Identity.Version -cne $ExpectedManifest.Package.Identity.Version -or $ActualManifest.Package.Properties.DisplayName -cne $ExpectedManifest.Package.Properties.DisplayName -or $ActualManifest.Package.Properties.PublisherDisplayName -cne $ExpectedManifest.Package.Properties.PublisherDisplayName) { throw 'Identité MSIX différente de la configuration' }
+  if ($Entries.ContainsKey('App/resources/app-update.yml')) { throw 'Flux de mise à jour externe interdit' }
 } finally { $Zip.Dispose() }
 $Hash = (Get-FileHash -Algorithm SHA256 $Package).Hash.ToLowerInvariant()
 "$Hash  $Name" | Set-Content -Encoding utf8NoBOM (Join-Path (Resolve-Path store-output).Path 'SHA256SUMS.txt')
