@@ -9,16 +9,86 @@ const keyMic = m => normalize(m.brand)+':'+normalize(m.model);
 const known = new Set(initialMics.map(keyMic));
 for(const [brand,model,type,capsule] of EXTRA_MICS){const m={brand,model,type,capsule};if(!known.has(keyMic(m))){known.add(keyMic(m));initialMics.push({...m,id:'base-ext-'+keyMic(m)});}}
 initialMics.unshift({id:'base-universal',brand:'Universel',model:'Micro non référencé / entrée audio',type:'Inconnu',capsule:'Inconnu'});
-let mics=[...initialMics,...JSON.parse(localStorage.getItem('customMics')||'[]')], profiles=JSON.parse(localStorage.getItem('obsProfiles')||'[]'), activeFilter='Tous', latest=null;
+let mics=[...initialMics,...JSON.parse(localStorage.getItem('customMics')||'[]')], profiles=JSON.parse(localStorage.getItem('obsProfiles')||'[]'), latest=null;
 const $=id=>document.getElementById(id);
-function page(name){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('show',p.id===name));document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===name));$('pageTitle').textContent=({dashboard:'Tableau de bord',catalogue:'Catalogue microphones',assistant:'Assistant de réglage',devices:'Micros connectés',obs:'Connexion OBS',chain:'Chaîne de filtres OBS',profiles:'Mes profils',eq:'Égaliseur et diagnostic',voicefx:'Voice FX Studio',streamer:'Soundboard et raccourcis'})[name];if(name==='assistant'){const old=$('chosenMic').value;fillMicSelect();if(old)$('chosenMic').value=old;}if(name==='profiles')renderProfiles();if(name==='devices')detectDevices();if(name==='eq')drawEQ();}
+function page(name){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('show',p.id===name));document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===name));$('pageTitle').textContent=({dashboard:'Tableau de bord',assistant:'Assistant de réglage',devices:'Micros connectés',obs:'Connexion OBS',chain:'Chaîne de filtres OBS',profiles:'Mes profils',eq:'Égaliseur et diagnostic',voicefx:'Voice FX Studio',streamer:'Soundboard et raccourcis'})[name];closeMicPickers();if(name==='profiles')renderProfiles();if(name==='devices')detectDevices();if(name==='eq')drawEQ();}
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>page(b.dataset.page));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>page(b.dataset.goto));
-function renderMics(){let q=$('searchMic').value.toLowerCase();let shown=mics.filter(m=>(activeFilter==='Tous'||m.type===activeFilter)&&normalize(`${m.brand} ${m.model} ${m.type} ${m.capsule}`).includes(normalize(q)));$('micGrid').innerHTML=shown.map(m=>`<div class="miccard" data-id="${esc(m.id)}"><div class="michead"><span class="micglyph">🎙</span><span class="chip">${esc(m.type)}</span></div><h4>${esc(m.brand)} ${esc(m.model)}</h4><p>${esc(m.capsule)} · ${m.id.startsWith('base')?'Catalogue de départ':'Ajout personnel'}</p></div>`).join('')||'<p>Aucun microphone trouvé.</p>';document.querySelectorAll('.miccard').forEach(c=>c.onclick=()=>{page('assistant');$('chosenMic').value=c.dataset.id;});$('micCount').textContent=mics.length;}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-$('searchMic').oninput=renderMics;document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{activeFilter=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));renderMics();});
 $('addMicBtn').onclick=()=>$('micForm').classList.toggle('hidden');
-$('saveMic').onclick=()=>{let brand=$('newBrand').value.trim(),model=$('newModel').value.trim();if(!brand||!model)return alert('Renseignez la marque et le modèle.');let arr=JSON.parse(localStorage.getItem('customMics')||'[]');arr.push({id:'custom'+Date.now(),brand,model,type:$('newType').value,capsule:$('newCapsule').value});localStorage.setItem('customMics',JSON.stringify(arr));mics=[...initialMics,...arr];$('newBrand').value=$('newModel').value='';$('micForm').classList.add('hidden');renderMics();};
-function fillMicSelect(){$('chosenMic').innerHTML=mics.map(m=>`<option value="${esc(m.id)}">${esc(m.brand)} ${esc(m.model)} (${esc(m.type)})</option>`).join('');}
+$('saveMic').onclick=()=>{let brand=$('newBrand').value.trim(),model=$('newModel').value.trim();if(!brand||!model)return alert('Renseignez la marque et le modèle.');let arr=JSON.parse(localStorage.getItem('customMics')||'[]');arr.push({id:'custom'+Date.now(),brand,model,type:$('newType').value,capsule:$('newCapsule').value});localStorage.setItem('customMics',JSON.stringify(arr));mics=[...initialMics,...arr];$('newBrand').value=$('newModel').value='';$('micForm').classList.add('hidden');refreshMicCount();};
+// Keep the full database; only render up to five relevant suggestions.
+function findMicSuggestions(query, source=mics){
+  const q=normalize(query);
+  if(!q)return [];
+  return source.map(m=>{
+    const brand=normalize(m.brand), model=normalize(m.model), name=brand+model;
+    const rank=name===q||model===q?0:name.startsWith(q)||model.startsWith(q)?1:name.includes(q)?2:normalize(m.brand+' '+m.model+' '+m.type+' '+m.capsule).includes(q)?3:Infinity;
+    return {m,rank};
+  }).filter(x=>Number.isFinite(x.rank)).sort((a,b)=>a.rank-b.rank).slice(0,5).map(x=>x.m);
+}
+function refreshMicCount(){$('micCount').textContent=mics.length;}
+const micPickers=[];
+function closeMicPickers(){micPickers.forEach(p=>p.close());}
+function initMicPicker(id, universal=false){
+  const input=$(id+'Search'), value=$(id), list=$(id+'Suggestions'), status=$(id+'Status'), root=$(id+'Picker');
+  let suggestions=[], active=-1;
+  const emptyHint=universal?'Sans sélection, le profil universel est utilisé.':'Recherchez puis sélectionnez un microphone.';
+  function close(){
+    list.hidden=true;list.replaceChildren();active=-1;
+    input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');
+  }
+  function select(m){
+    value.value=m.id;input.value=m.brand+' '+m.model;status.textContent=m.type+' · '+m.capsule;close();
+  }
+  function highlight(index){
+    active=index;
+    Array.from(list.children).forEach((el,i)=>el.setAttribute('aria-selected',String(i===active)));
+    if(active>=0)input.setAttribute('aria-activedescendant',list.children[active].id);
+    else input.removeAttribute('aria-activedescendant');
+  }
+  function show(){
+    close();
+    if(value.value)return;
+    const q=input.value;
+    suggestions=findMicSuggestions(q);
+    if(!normalize(q)){status.textContent=q.trim()?'Saisissez une marque ou un modèle.':emptyHint;return;}
+    status.textContent=suggestions.length?'Sélectionnez un microphone proposé.':'Aucun microphone trouvé. Affinez la recherche ou ajoutez votre micro.';
+    for(const [i,m] of suggestions.entries()){
+      const option=document.createElement('div');
+      option.id=id+'Option'+i;option.className='mic-option';option.setAttribute('role','option');option.setAttribute('aria-selected','false');
+      option.textContent=m.brand+' '+m.model+' ('+m.type+')';
+      option.addEventListener('mousedown',e=>e.preventDefault());
+      option.addEventListener('click',()=>select(m));
+      list.append(option);
+    }
+    if(suggestions.length){list.hidden=false;input.setAttribute('aria-expanded','true');}
+  }
+  input.addEventListener('input',()=>{value.value='';if(id==='chosenMic')$('recommendation').classList.add('hidden');show();});
+  input.addEventListener('focus',show);
+  input.addEventListener('blur',close);
+  input.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){close();return;}
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+      if(list.hidden)show();
+      if(list.hidden)return;
+      e.preventDefault();
+      highlight(active<0?(e.key==='ArrowDown'?0:suggestions.length-1):(active+(e.key==='ArrowDown'?1:-1)+suggestions.length)%suggestions.length);
+    }else if(e.key==='Enter'&&!list.hidden&&suggestions.length){
+      e.preventDefault();select(suggestions[active<0?0:active]);
+    }
+  });
+  document.addEventListener('pointerdown',e=>{if(!root.contains(e.target))close();});
+  micPickers.push({close,select});
+  status.textContent=emptyHint;
+}
+function requireMicSelection(id, universal=false){
+  if($(id).value|| (universal&&!$(id+'Search').value.trim()))return true;
+  $(id+'Status').textContent='Sélectionnez un microphone parmi les suggestions.';
+  $(id+'Search').focus();
+  return false;
+}
+initMicPicker('chosenMic',true);
+initMicPicker('compareA');initMicPicker('compareB');
 function settings(){let mic=mics.find(m=>m.id===$('chosenMic').value)||mics[0],room=$('room').value,dist=$('distance').value,voice=$('voice').value,noise=$('noise').value;
 let gate=room==='noisy'?-38:room==='quiet'?-48:-43, close=gate-6, threshold=dist==='far'?-24:dist==='close'?-18:-21;
 if(calibration){gate=calibration.open;close=calibration.close;threshold=calibration.threshold;}
@@ -32,7 +102,7 @@ let list=[
 ['4','Compresseur','Seuil : '+threshold+' dB · Ratio : 3:1 · Attaque : 6 ms · Relâchement : 100 ms · Gain sortie : +2 dB','Visez une réduction de gain modérée sur les passages forts.'],
 ['5','Limiteur','Seuil : -1 dB · Relâchement : 60 ms','Dernière sécurité contre les crêtes trop fortes.']];
 list.push(['6','Placement et gain',advice,'Réglez le gain matériel pour éviter la saturation ; les filtres ne réparent pas un signal déjà saturé.']);return {mic,room,dist,voice,noise,list,gate,close,threshold};}
-$('generate').onclick=()=>{latest=settings();let {mic,list}=latest;$('recommendation').classList.remove('hidden');$('recommendation').innerHTML=`<h3>Configuration proposée · ${esc(mic.brand)} ${esc(mic.model)}</h3><p style="color:#aeb7c0">Profil de départ pour ${$('use').value}. Testez en parlant normalement puis plus fort, et écoutez un enregistrement.</p>${list.map(([n,t,v,d])=>`<div class="settingrow"><span>${n}. ${t}<br><small>${d}</small></span><b>${v}</b></div>`).join('')}<p><button class="primary" id="saveCurrent">Enregistrer ce profil</button> <button class="secondary" id="showChain">Voir la chaîne OBS</button></p>`;$('saveCurrent').onclick=saveProfile;$('showChain').onclick=()=>{renderChain(latest);page('chain');};renderChain(latest);};
+$('generate').onclick=()=>{if(!requireMicSelection('chosenMic',true))return;latest=settings();let {mic,list}=latest;$('recommendation').classList.remove('hidden');$('recommendation').innerHTML=`<h3>Configuration proposée · ${esc(mic.brand)} ${esc(mic.model)}</h3><p style="color:#aeb7c0">Profil de départ pour ${$('use').value}. Testez en parlant normalement puis plus fort, et écoutez un enregistrement.</p>${list.map(([n,t,v,d])=>`<div class="settingrow"><span>${n}. ${t}<br><small>${d}</small></span><b>${v}</b></div>`).join('')}<p><button class="primary" id="saveCurrent">Enregistrer ce profil</button> <button class="secondary" id="showChain">Voir la chaîne OBS</button></p>`;$('saveCurrent').onclick=saveProfile;$('showChain').onclick=()=>{renderChain(latest);page('chain');};renderChain(latest);};
 function renderChain(data){let d=data||latest||settings();$('filterList').innerHTML=d.list.map(([n,t,v,desc])=>`<div class="filteritem"><div class="number">${esc(n)}</div><div><b>${esc(t)}</b><p>${esc(v)}</p><p>${esc(desc)}</p></div></div>`).join('');}
 function saveProfile(){if(!latest)return;let p={id:Date.now(),name:latest.mic.brand+' '+latest.mic.model+' · '+$('use').value,date:new Date().toLocaleDateString('fr-FR'),data:latest};profiles.push(p);localStorage.setItem('obsProfiles',JSON.stringify(profiles));renderProfiles();alert('Profil enregistré sur cet ordinateur.');}
 function renderProfiles(){$('profileCount').textContent=profiles.length;$('profilesList').innerHTML=profiles.map(p=>`<div class="profile"><div><b>${esc(p.name)}</b><br><small>Créé le ${esc(p.date)}</small></div><button class="danger" data-del="${esc(p.id)}">Supprimer</button></div>`).join('')||'<div class="panel">Aucun profil enregistré pour le moment.</div>';document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{profiles=profiles.filter(p=>p.id!=b.dataset.del);localStorage.setItem('obsProfiles',JSON.stringify(profiles));renderProfiles();});}
@@ -40,7 +110,7 @@ $('copyChain').onclick=()=>{let d=latest||settings(),txt=d.list.map(([n,t,v,desc
 $('exportProfiles').onclick=()=>{let blob=new Blob([JSON.stringify(profiles,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='obs-microphone-studio-profils.json';a.click();URL.revokeObjectURL(a.href);};
 $('importFile').onchange=async e=>{try{const file=e.target.files[0];if(!file||file.size>5000000)throw Error();let data=JSON.parse(await file.text());if(!Array.isArray(data)||data.length>5000||!data.every(p=>p&&typeof p.name==='string'&&typeof p.date==='string'&&Number.isFinite(p.id)&&p.data&&Array.isArray(p.data.list)))throw Error();profiles.push(...data);localStorage.setItem('obsProfiles',JSON.stringify(profiles));renderProfiles();alert('Import terminé.');}catch{alert('Fichier JSON non valide.');}};
 let calibration=null;
-renderMics();fillMicSelect();renderChain();renderProfiles();
+refreshMicCount();renderChain();renderProfiles();
 // Détection des périphériques et analyse locale du signal audio
 let voiceCollect=null, measuredVoice=null, measuredNoise=null;
 let activeStream=null, audioCtx=null, analyser=null, raf=null, noiseSamples=[], calibrating=false, selectedMicDevice=null;
@@ -124,8 +194,7 @@ $('eqListen').onclick=async()=>{if(eqCtx)return;if(!confirm('Utilisez un casque,
 $('eqStop').onclick=async()=>{await stopEQ();$('eqStatus').textContent='Retour arrêté.';};
 $('diagnose').onclick=()=>{if(measuredVoice===null||measuredNoise===null){$('diagnostic').textContent='Effectuez les tests de bruit et de voix dans Micros connectés.';return;}const contrast=measuredVoice-measuredNoise;$('diagnostic').textContent=`Contraste voix/bruit : ${contrast.toFixed(1)} dB. ${contrast<15?'Rapprochez le micro et réduisez les bruits de la pièce.':'Contraste exploitable.'} ${measuredVoice<-35?'Niveau vocal faible : vérifiez le gain matériel.':measuredVoice>-12?'Niveau vocal élevé : vérifiez les crêtes.':'Niveau vocal intermédiaire.'} Diagnostic statistique local, sans IA générative.`;};
 $('restoreFile').onchange=async e=>{try{const backup=JSON.parse(await e.target.files[0].text());const sourceName=$('obsInput').value;if(!sourceName||backup.sourceName!==sourceName)throw Error('Sélectionnez la source originale de la sauvegarde.');if(!confirm('Remplacer les filtres de cette source par la sauvegarde ? Une copie de secours sera conservée en mémoire.'))return;const r=await window.studio.restore({sourceName,filters:backup.filters});$('obsMessage').textContent=r.ok?'Restauration terminée.':'Restauration : '+r.error;}catch(err){alert(err.message);}finally{e.target.value='';}};
-$('compare').onclick=()=>{const a=mics.find(m=>m.id===$('compareA').value),b=mics.find(m=>m.id===$('compareB').value);$('comparison').textContent=[a,b].map(m=>`${m.brand} ${m.model} — ${m.type}, ${m.capsule}. ${m.capsule==='Dynamique'?'Commencer près du micro, vérifier le gain.':'Vérifier le bruit ambiant et la distance.'}`).join('\n');};
-for(const id of ['compareA','compareB'])$(id).innerHTML=mics.map(m=>`<option value="${esc(m.id)}">${esc(m.brand)} ${esc(m.model)}</option>`).join('');
+$('compare').onclick=()=>{if(!requireMicSelection('compareA')||!requireMicSelection('compareB'))return;const a=mics.find(m=>m.id===$('compareA').value),b=mics.find(m=>m.id===$('compareB').value);$('comparison').textContent=[a,b].map(m=>`${m.brand} ${m.model} — ${m.type}, ${m.capsule}. ${m.capsule==='Dynamique'?'Commencer près du micro, vérifier le gain.':'Vérifier le bruit ambiant et la distance.'}`).join('\n');};
 
-$('catalogImport').onchange=async e=>{try{const file=e.target.files[0];if(!file||file.size>5000000)throw Error('Fichier trop volumineux');const data=JSON.parse(await file.text());if(!Array.isArray(data)||data.length>10000)throw Error('Tableau attendu');const custom=JSON.parse(localStorage.getItem('customMics')||'[]');const seen=new Set(mics.map(keyMic));let n=0;for(const m of data){if(!m||!['brand','model','type','capsule'].every(k=>typeof m[k]==='string'&&m[k].trim()&&m[k].length<=120))continue;if(seen.has(keyMic(m)))continue;seen.add(keyMic(m));custom.push({brand:m.brand,model:m.model,type:m.type,capsule:m.capsule,id:'custom-import-'+Date.now()+'-'+n++});}localStorage.setItem('customMics',JSON.stringify(custom));mics=[...initialMics,...custom];renderMics();fillMicSelect();alert(n+' nouvelles références importées.');}catch(e){alert('Import impossible : '+e.message);}finally{e.target.value='';}};
+$('catalogImport').onchange=async e=>{try{const file=e.target.files[0];if(!file||file.size>5000000)throw Error('Fichier trop volumineux');const data=JSON.parse(await file.text());if(!Array.isArray(data)||data.length>10000)throw Error('Tableau attendu');const custom=JSON.parse(localStorage.getItem('customMics')||'[]');const seen=new Set(mics.map(keyMic));let n=0;for(const m of data){if(!m||!['brand','model','type','capsule'].every(k=>typeof m[k]==='string'&&m[k].trim()&&m[k].length<=120))continue;if(seen.has(keyMic(m)))continue;seen.add(keyMic(m));custom.push({brand:m.brand,model:m.model,type:m.type,capsule:m.capsule,id:'custom-import-'+Date.now()+'-'+n++});}localStorage.setItem('customMics',JSON.stringify(custom));mics=[...initialMics,...custom];refreshMicCount();alert(n+' nouvelles références importées.');}catch(e){alert('Import impossible : '+e.message);}finally{e.target.value='';}};
 $('catalogExport').onclick=()=>{const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify(mics.map(({brand,model,type,capsule})=>({brand,model,type,capsule})),null,2)],{type:'application/json'}));a.href=u;a.download='catalogue-microphones.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
