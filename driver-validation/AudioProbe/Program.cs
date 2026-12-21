@@ -11,9 +11,9 @@ if (args.Length != 1 || args[0] != "--probe") {
 try {
     using var enumerator = new MMDeviceEnumerator();
     var renders = enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active)
-        .Where(d => d.FriendlyName.StartsWith("Microphone Studio Virtual Audio Input", StringComparison.OrdinalIgnoreCase)).ToArray();
+        .Where(d => Matches(d.FriendlyName,"Microphone Studio Virtual Audio Input")).ToArray();
     var captures = enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active)
-        .Where(d => d.FriendlyName.StartsWith("Microphone Studio Virtual Mic", StringComparison.OrdinalIgnoreCase)).ToArray();
+        .Where(d => Matches(d.FriendlyName,"Microphone Studio Virtual Mic")).ToArray();
     if (renders.Length != 1 || captures.Length != 1)
         throw new InvalidOperationException("Expected exactly one OMS render/capture endpoint. No audio sent.");
     using var render = renders[0];
@@ -68,3 +68,5 @@ try {
     Console.Error.WriteLine(e.Message);
     return 1;
 }
+
+static bool Matches(string label,string name) => label.Equals(name,StringComparison.OrdinalIgnoreCase) || label.EndsWith("("+name+")",StringComparison.OrdinalIgnoreCase) || label.StartsWith(name+" (",StringComparison.OrdinalIgnoreCase);

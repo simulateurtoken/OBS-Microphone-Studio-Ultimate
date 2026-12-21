@@ -18,3 +18,9 @@ test('active route fails closed when any endpoint or physical microphone disappe
   assert.equal(routeStillAvailable([...vb,mic],route,'physical'),false);
   assert.equal(routeStillAvailable([...ds,d('audiooutput','duplicate',oms[0].label)],route,'physical'),false);
 });
+test('Windows endpoint prefix may be localized, adapter name remains exact',()=>{
+ const devices=[d('audiooutput','oms-out','Haut-parleurs (Microphone Studio Virtual Audio Input)'), d('audioinput','oms-in','Réseau de microphones (Microphone Studio Virtual Mic)')];
+ assert.equal(routes(devices)[0].key,'oms');
+ assert.equal(chooseMicrophone(devices,'oms-in'),null);
+ assert.equal(routes([devices[0],d('audioinput','other','Microphone Studio Virtual Mic extra')]).length,0);
+});

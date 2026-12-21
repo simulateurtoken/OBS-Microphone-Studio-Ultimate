@@ -2,7 +2,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.OMSVirtualAudio=api;})(typeof globalThis==='object'?globalThis:this,()=>{
 'use strict';
 const families=[
-{key:'oms',out:/^microphone studio virtual (?:audio input|speakers)(?:\s*\(|$)/i,inp:/^microphone studio virtual mic(?:\s*\(|$)/i},
+{key:'oms',out:/^(?:microphone studio virtual (?:audio input|speakers)(?:\s*\([^)]*\))?|[^()]+\(microphone studio virtual (?:audio input|speakers)\))$/i,inp:/^(?:microphone studio virtual mic(?:\s*\([^)]*\))?|[^()]+\(microphone studio virtual mic\))$/i},
 {key:'vb',out:/^cable input\s*\(vb-audio virtual cable\)/i,inp:/^cable output\s*\(vb-audio virtual cable\)/i}];
 function actual(d){return d&&d.deviceId&&d.deviceId!=='default'&&d.deviceId!=='communications';}
 function routes(devices){const ds=Array.from(devices||[]).filter(actual);return families.flatMap(f=>{const outs=ds.filter(d=>d.kind==='audiooutput'&&f.out.test(d.label||''));const ins=ds.filter(d=>d.kind==='audioinput'&&f.inp.test(d.label||''));return outs.length===1&&ins.length===1?[{key:f.key,output:outs[0],input:ins[0]}]:[];});}
