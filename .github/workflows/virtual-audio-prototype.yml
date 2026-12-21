@@ -59,3 +59,10 @@ jobs:
           $tokens=$null; $errors=$null
           [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'driver-validation/verify-package.ps1'),[ref]$tokens,[ref]$errors) | Out-Null
           if ($errors.Count) {throw ($errors | Out-String)}
+      - name: Compiler l'installateur de pilote sans paquet distribuable
+        run: dotnet build driver-setup/OMS.DriverSetup.csproj -c Release -o driver-setup-test
+      - name: Vérifier refus du paquet absent dans le test de laboratoire
+        shell: pwsh
+        run: |
+          $p=Start-Process -FilePath (Join-Path (Resolve-Path driver-setup-test).Path 'driver-setup.exe') -ArgumentList '--self-test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) {throw 'Le test du setup pilote a échoué'}
