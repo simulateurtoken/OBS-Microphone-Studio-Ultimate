@@ -66,3 +66,10 @@ jobs:
         run: |
           $p=Start-Process -FilePath (Join-Path (Resolve-Path driver-setup-test).Path 'driver-setup.exe') -ArgumentList '--self-test' -Wait -PassThru
           if ($p.ExitCode -ne 0) {throw 'Le test du setup pilote a échoué'}
+
+      - name: Tester la collecte de validation sans interroger le système
+        shell: pwsh
+        run: |
+          & ./driver-validation/collect-lab-evidence.ps1 -SelfTest
+      - name: Vérifier qu'un dossier de laboratoire vierge est bloqué
+        run: python driver-validation/check-lab-report.py driver-validation/lab-results.template.json --expect-incomplete
