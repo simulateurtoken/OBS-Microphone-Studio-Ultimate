@@ -20,7 +20,7 @@ Voir PUBLICATION.md pour la compilation, le plugin Stream Deck, le système GitH
 Pour construire un installateur Windows : `npm run dist`. Le fichier sera placé dans `dist`.
 
 ## Fonctions de cette version
-- Catalogue de microphones éditable.
+- Recherche de microphones dans l’assistant avec cinq suggestions maximum, sans distinction de casse ou d’accents. Ajout, import/export et comparaison dans les outils repliables de l’assistant.
 - Assistant de réglage de départ.
 - Détection des entrées audio Windows via l'API média du navigateur intégré.
 - Analyse locale en direct du niveau RMS et des crêtes.
