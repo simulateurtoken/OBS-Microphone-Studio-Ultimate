@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, globalShortcut } = require('electron');
+const { app, BrowserWindow, ipcMain, globalShortcut, shell } = require('electron');
 const path = require('path');
 const {pathToFileURL}=require('node:url');
 const {trustedFrame,localOBSAddress}=require('./security.cjs');
@@ -31,6 +31,8 @@ function createWindow() {
   win.webContents.session.setPermissionCheckHandler((wc,permission,_origin,details)=>own(wc,details)&&allowed(permission,details));
   win.loadFile(path.join(__dirname,'index.html'));
 }
+// Only the fixed official VB-AUDIO download page can be opened from Voice FX.
+handle('voicefx:cable-download',async()=>{await shell.openExternal('https://vb-audio.com/Cable/');return true;});
 handle('obs:connect', async (_event, { address, password }) => {
   try {
     if (obs) { try { await obs.disconnect(); } catch {} }

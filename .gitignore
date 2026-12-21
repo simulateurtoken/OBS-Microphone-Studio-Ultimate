@@ -15,3 +15,8 @@ release/
 .env.*
 *.log
 audit-*.json
+store-stage/
+store-output/
+*.msix
+*.appx
+*.msixupload

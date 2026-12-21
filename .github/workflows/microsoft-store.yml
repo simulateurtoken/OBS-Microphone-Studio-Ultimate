@@ -1,0 +1,45 @@
+name: Microsoft Store - préparation MSIX
+on:
+  push:
+    branches: [microsoft-store]
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [test, submission]
+        default: test
+        description: Test non publiable ou paquet à soumettre (identité Partner Center obligatoire)
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      STORE_MODE: ${{ inputs.mode || 'submission' }}
+      STORE_IDENTITY_NAME: ${{ vars.STORE_IDENTITY_NAME || 'Chpo.MicrophoneStudioUltimate' }}
+      STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER || 'CN=309DAB63-E680-4100-A555-C6CB80E63D25' }}
+      STORE_DISPLAY_NAME: ${{ vars.STORE_DISPLAY_NAME || 'Microphone Studio Ultimate' }}
+      STORE_PUBLISHER_DISPLAY_NAME: ${{ vars.STORE_PUBLISHER_DISPLAY_NAME || 'Chépo' }}
+      STORE_PACKAGE_VERSION: ${{ vars.STORE_PACKAGE_VERSION || '2.0.3.0' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=moderate
+      - run: npm audit --audit-level=high
+      - run: node scripts/signpath-build.cjs app
+      - name: Générer le paquet MSIX sans signature
+        shell: pwsh
+        run: ./store/pack.ps1 -Mode $env:STORE_MODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: msix-${{ env.STORE_MODE }}-non-signe
+          path: store-output/
+          if-no-files-found: error

@@ -1,5 +1,6 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('studio', {
+  openCableDownload: () => ipcRenderer.invoke('voicefx:cable-download'),
   connectOBS: (config) => ipcRenderer.invoke('obs:connect', config),
   disconnectOBS: () => ipcRenderer.invoke('obs:disconnect'),
   getOBSInputs: () => ipcRenderer.invoke('obs:inputs'),
