@@ -1,0 +1,97 @@
+{
+  "schema": "oms-lab-results-v1",
+  "status": "NOT_STARTED",
+  "target": "Windows 11 x64",
+  "source_commit": null,
+  "windows_builds": [],
+  "signed_package_sha256": {},
+  "hlk_report_reference": null,
+  "microsoft_approval_reference": null,
+  "reviewer_role": null,
+  "tests": [
+    {
+      "id": "LAB-01",
+      "status": "NOT_RUN",
+      "evidence": [],
+      "notes": null
+    },
+    {
+      "id": "LAB-02",
+      "status": "NOT_RUN",
+      "evidence": [],
+      "notes": null
+    },
+    {
+      "id": "LAB-03",
+      "status": "NOT_RUN",
+      "evidence": [],
+      "notes": null
+    },
+    {
+      "id": "LAB-04",
+      "status": "NOT_RUN",
+      "evidence": [],
+      "notes": null
+    },
+    {
+      "id": "LAB-05",
+      "status": "NOT_RUN",
+      "evidence": [],
+      "notes": null
+    },
+    {
+      "id": "LAB-06",
+      "status": "NOT_RUN",
+      "evidence": [],
+      "notes": null
+    },
+    {
+      "id": "LAB-07",
+      "status": "NOT_RUN",
+      "evidence": [],
+      "notes": null
+    },
+    {
+      "id": "LAB-08",
+      "status": "NOT_RUN",
+      "evidence": [],
+      "notes": null
+    },
+    {
+      "id": "LAB-09",
+      "status": "NOT_RUN",
+      "evidence": [],
+      "notes": null
+    },
+    {
+      "id": "LAB-10",
+      "status": "NOT_RUN",
+      "evidence": [],
+      "notes": null
+    },
+    {
+      "id": "LAB-11",
+      "status": "NOT_RUN",
+      "evidence": [],
+      "notes": null
+    },
+    {
+      "id": "LAB-12",
+      "status": "NOT_RUN",
+      "evidence": [],
+      "notes": null
+    },
+    {
+      "id": "LAB-13",
+      "status": "NOT_RUN",
+      "evidence": [],
+      "notes": null
+    },
+    {
+      "id": "LAB-14",
+      "status": "NOT_RUN",
+      "evidence": [],
+      "notes": null
+    }
+  ]
+}
