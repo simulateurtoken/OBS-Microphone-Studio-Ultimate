@@ -13,6 +13,12 @@ jobs:
           persist-credentials: false
       - run: gcc -std=c11 -O2 -Wall -Wextra -Werror -pthread driver-core/oms_ring.c driver-core/test_ring.c -o /tmp/oms-ring-test
       - run: /tmp/oms-ring-test
+      - name: Tester le nouveau transport PCM entier
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror driver-core/pcm/oms_pcm.c driver-core/pcm/test_pcm.c -o /tmp/oms-pcm-test
+          /tmp/oms-pcm-test
+          gcc -std=c11 -fsanitize=undefined -Wall -Wextra -Werror driver-core/pcm/oms_pcm.c driver-core/pcm/test_pcm.c -o /tmp/oms-pcm-ubsan
+          /tmp/oms-pcm-ubsan
   wrapper:
     runs-on: windows-latest
     steps:
@@ -38,3 +44,18 @@ jobs:
           try { & ./bundle/build.ps1 -PayloadDir missing-payload -OutputDir forbidden-output }
           catch { $rejected=$true; Write-Host "Rejet attendu : $_" }
           if (-not $rejected -or (Test-Path forbidden-output)) {throw 'Le mode publication ne doit pas produire de fichier'}
+
+      - name: Compiler l'outil de diagnostic WASAPI (aucune capture sur CI)
+        run: dotnet build driver-validation/AudioProbe/AudioProbe.csproj -c Release
+      - name: Vérifier que le diagnostic exige un consentement explicite
+        shell: pwsh
+        run: |
+          dotnet driver-validation/AudioProbe/bin/Release/net10.0-windows/AudioProbe.dll
+          if ($LASTEXITCODE -ne 2) {throw 'Le diagnostic devait refuser sans --probe'}
+          exit 0
+      - name: Vérifier la syntaxe du contrôle de catalogue
+        shell: pwsh
+        run: |
+          $tokens=$null; $errors=$null
+          [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'driver-validation/verify-package.ps1'),[ref]$tokens,[ref]$errors) | Out-Null
+          if ($errors.Count) {throw ($errors | Out-String)}

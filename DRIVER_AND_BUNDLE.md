@@ -21,3 +21,9 @@
 - https://learn.microsoft.com/en-us/windows-hardware/drivers/install/driver-signing
 - https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-prepare
 - https://learn.microsoft.com/en-us/windows/win32/seccrypto/example-c-program--verifying-the-signature-of-a-pe-file
+
+## Mise à jour du chantier
+Le transport PCM entier, le wrapper WDK, le diagnostic WASAPI et le contrôle de
+catalogue sont décrits dans [driver-validation/README.md](driver-validation/README.md).
+Le lancement de build exige maintenant aussi DriverPackageDir, DriverManifest
+et SignTool. Aucun pilote installable ou signé n'est encore disponible.
