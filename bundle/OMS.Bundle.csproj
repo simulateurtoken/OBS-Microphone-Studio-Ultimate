@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>Microphone-Studio-Ultimate-Setup</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(BundlePayloadDir)' != ''">
+    <EmbeddedResource Include="$(BundlePayloadDir)/bundle.json" LogicalName="OMS.bundle.json"/>
+    <EmbeddedResource Include="$(BundlePayloadDir)/app-setup.exe" LogicalName="OMS.app-setup.exe"/>
+    <EmbeddedResource Include="$(BundlePayloadDir)/driver-setup.exe" LogicalName="OMS.driver-setup.exe"/>
+  </ItemGroup>
+</Project>

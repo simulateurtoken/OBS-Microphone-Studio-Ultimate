@@ -1,0 +1,40 @@
+name: Prototype audio virtuel et installateur unique
+on:
+  push:
+    branches: [v2.1-virtual-audio]
+permissions:
+  contents: read
+jobs:
+  ring:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: gcc -std=c11 -O2 -Wall -Wextra -Werror -pthread driver-core/oms_ring.c driver-core/test_ring.c -o /tmp/oms-ring-test
+      - run: /tmp/oms-ring-test
+  wrapper:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Compiler seulement le lanceur de laboratoire sans composants installables
+        run: dotnet build bundle/OMS.Bundle.csproj -c Release -o wrapper-test
+      - name: Vérifier que le mode test ne contient aucun composant
+        shell: pwsh
+        run: |
+          $p=Start-Process -FilePath (Join-Path (Resolve-Path wrapper-test).Path 'Microphone-Studio-Ultimate-Setup.exe') -ArgumentList '--self-test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) {throw 'Test du lanceur échoué'}
+      - name: Vérifier que la compilation publique refuse les composants absents
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path missing-payload | Out-Null
+          '{"app":{"sha256":"","certSha256":""},"driver":{"sha256":"","certSha256":""}}' | Set-Content missing-payload/bundle.json
+          $rejected=$false
+          try { & ./bundle/build.ps1 -PayloadDir missing-payload -OutputDir forbidden-output }
+          catch { $rejected=$true; Write-Host "Rejet attendu : $_" }
+          if (-not $rejected -or (Test-Path forbidden-output)) {throw 'Le mode publication ne doit pas produire de fichier'}
