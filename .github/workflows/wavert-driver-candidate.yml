@@ -53,17 +53,28 @@ jobs:
           if (-not $native) { $native = $stamp | Where-Object { $_.Directory.Name -eq 'x86' } | Select-Object -First 1 }
           if (-not $native) { throw 'stampinf.exe absent du WDK épinglé' }
           $toolDir = $native.Directory.FullName
-          $other = $stamp | Where-Object { $_.Directory.Name -eq 'x86' } | Select-Object -First 1
-          $x86 = if ($other) { $other.Directory.FullName } else { $toolDir }
+          $catalog = Get-ChildItem -LiteralPath $wdk -Recurse -File -Filter Inf2Cat.exe | Where-Object {$_.Directory.Name -eq 'x86'} | Select-Object -First 1
+          if (-not $catalog) {throw 'Inf2Cat absent du WDK épinglé'}
+          $x86 = $catalog.Directory.FullName
+          $infverif = Get-ChildItem -LiteralPath $wdk -Recurse -File -Filter infverif.exe | Where-Object {$_.Directory.Name -eq 'x64'} | Select-Object -First 1
+          if (-not $infverif) {throw 'InfVerif absent du WDK épinglé'}
+          Write-Host "Inf2Cat : $($catalog.FullName)"
           $sdkTools = Get-ChildItem -LiteralPath $sdk -Recurse -File -Filter rc.exe | Where-Object {$_.Directory.Name -eq 'x64'} | Select-Object -First 1
           if ($sdkTools) { $env:PATH = "$($sdkTools.Directory.FullName);$env:PATH" }
           $env:PATH = "$toolDir;$x86;$env:PATH"
           Write-Host "WDK stampinf : $($native.FullName)"
           Write-Host "WDK bin x64 : $toolDir ; x86 : $x86"
           Get-ChildItem -LiteralPath $wdk -Recurse -File -Include inf2cat.exe,infverif.exe | Select-Object -ExpandProperty FullName
-          & $msbuild upstream/audio/simpleaudiosample/SimpleAudioSample.sln /m /p:Configuration=Release /p:Platform=x64 /p:WindowsTargetPlatformVersion=10.0.28000.0 "/p:WDKBinRoot=$($native.Directory.Parent.FullName)" "/p:WDKBinRoot_x64=$toolDir" "/p:WDKBinRoot_x86=$x86" "/p:StampInfToolPath=$toolDir" /p:SignMode=Off /p:Inf2CatUseLocalTime=true /v:minimal
+          & $msbuild upstream/audio/simpleaudiosample/SimpleAudioSample.sln /m /p:Configuration=Release /p:Platform=x64 /p:WindowsTargetPlatformVersion=10.0.28000.0 "/p:WDKBinRoot=$($native.Directory.Parent.FullName)" "/p:WDKBinRoot_x64=$toolDir" "/p:WDKBinRoot_x86=$x86" "/p:StampInfToolPath=$toolDir" "/p:Inf2CatToolPath=$x86" /p:SignMode=Off /p:Inf2CatUseLocalTime=true /v:minimal
           if ($LASTEXITCODE -ne 0) {throw 'Compilation pilote échouée'}
           $sys = @(Get-ChildItem upstream/audio/simpleaudiosample -Recurse -Filter OmsAudio.sys)
           if (-not $sys.Count) {throw 'Binaire OMS absent'}
           $sys | Get-FileHash -Algorithm SHA256 | Format-Table
+          $cats = @(Get-ChildItem upstream/audio/simpleaudiosample -Recurse -File -Filter OmsAudio.cat)
+          if (-not $cats.Count) {throw 'Catalogue OMS absent'}
+          $cats | Get-FileHash -Algorithm SHA256 | Format-Table
+          $inf = Get-ChildItem upstream/audio/simpleaudiosample -Recurse -File -Filter '*.inf' | Where-Object { $_.Directory.FullName -eq $cats[0].Directory.FullName } | Select-Object -First 1
+          if (-not $inf) {throw 'INF du paquet absent'}
+          & $infverif.FullName /w $inf.FullName
+          if ($LASTEXITCODE -ne 0) {throw 'Validation INF échouée'}
           Write-Host 'Compilation uniquement. Aucun fichier pilote diffusé, ni installé, ni signé.'
