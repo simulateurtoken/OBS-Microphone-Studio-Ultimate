@@ -9,10 +9,12 @@ file, la séparation entre deux instances, l'effacement lors des changements
 d'état et le rejet des paquets hors limites. La capacité de 4096 trames correspond
 à 85,3 ms de stockage maximal, pas à une mesure de latence.
 
-Le wrapper WDK utilise des verrous spinlock Windows. Il n'a pas encore été compilé
-avec le WDK ni soumis à Driver Verifier. Il n'enregistre aucun périphérique et
-ne reçoit aucune entrée utilisateur directe. **Aucun SYS/INF/CAT fonctionnel n'est
-livré.**
+Le pilote WaveRT a été compilé sous WDK et le catalogue a été généré sans erreur
+ni avertissement dans [le build 50809011475](https://github.com/simulateurtoken/OBS-Microphone-Studio-Ultimate/actions/runs/50809011475).
+InfVerif s'est terminé avec le code 0. Le pilote n'a cependant jamais été chargé
+ou essayé dans un laboratoire, et il n'est pas signé. Aucun fichier de
+production n'est livré. Consulter le [dossier de pré-certification](CERTIFICATION.md)
+pour les preuves, le protocole et la liste des essais restants.
 
 ## Contrat restant pour PortCls/WaveRT
 - Un adaptateur par câble, deux endpoints identifiés par des GUID propres et un
@@ -62,7 +64,8 @@ certification. La compilation CI ne réalise pas la capture et ne remplace pas
 les essais Windows réels, Discord, OBS, soundboard et profils.
 
 ## Conditions avant toute diffusion
-- [ ] Vrai pilote PortCls/WaveRT, INF/CAT, revue noyau et compilation WDK.
+- [x] Candidat PortCls/WaveRT, INF/CAT, compilation WDK et InfVerif.
+- [ ] Revue noyau indépendante et exécution réelle sur système Windows dédié.
 - [ ] Tests HLK et validation Microsoft par un éditeur habilité.
 - [ ] Vérification cryptographique et correspondance du paquet dans le setup.
 - [ ] Tests de flux audio, latence, pertes, état, confidentialité et désinstallation.
