@@ -35,4 +35,4 @@ foreach($n in $names | Where-Object {$_ -ne $m.catalog}) {
     & $signtoolPath verify /kp /c $cat (Join-Path $root $n)
     if($LASTEXITCODE -ne 0) {throw "Fichier non couvert par le catalogue: $n"}
 }
-Write-Host 'Vérifications cryptographiques réussies. Ne prouvent ni la réussite HLK, ni l’intégration au setup, ni le fonctionnement audio.'
+Write-Host 'Vérifications cryptographiques réussies. Ne prouvent ni la réussite HLK, ni le raccordement au setup, ni le fonctionnement audio.'
