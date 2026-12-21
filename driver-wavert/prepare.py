@@ -6,8 +6,12 @@ import argparse, re, shutil
 
 PIN="bc620750290b6bd463a8168ade5e54255ab9cac7"
 HERE=Path(__file__).resolve().parent
-def read(root,p): return (root/p).read_text(encoding="utf-8-sig")
-def write(root,p,s): (root/p).write_text(s,encoding="utf-8",newline="\n")
+def encoding(path):
+    if path.exists() and path.read_bytes()[:2] in (b"\xff\xfe",b"\xfe\xff"):
+        return "utf-16"
+    return "utf-8-sig" if path.exists() and path.read_bytes()[:3]==b"\xef\xbb\xbf" else "utf-8"
+def read(root,p): return (root/p).read_text(encoding=encoding(root/p))
+def write(root,p,s): (root/p).write_text(s,encoding=encoding(root/p),newline="\n")
 def one(s,a,b):
     if s.count(a)!=1: raise ValueError(f"anchor mismatch: {a[:90]}")
     return s.replace(a,b,1)
