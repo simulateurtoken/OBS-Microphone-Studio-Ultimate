@@ -44,9 +44,24 @@ jobs:
         shell: pwsh
         run: |
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-          $msbuild = & $vswhere -latest -products '*' -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1
+          $msbuild = & $vswhere -latest -products '*' -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\amd64\MSBuild.exe' | Select-Object -First 1
           if (-not $msbuild) {throw 'MSBuild absent'}
-          & $msbuild upstream/audio/simpleaudiosample/SimpleAudioSample.sln /m /p:Configuration=Release /p:Platform=x64 /p:WindowsTargetPlatformVersion=10.0.28000.0 /p:SignMode=Off /p:Inf2CatUseLocalTime=true /v:minimal
+          $wdk = (Resolve-Path 'upstream/packages/Microsoft.Windows.WDK.x64.10.0.28000.3231').Path
+          $sdk = (Resolve-Path 'upstream/packages/Microsoft.Windows.SDK.CPP.10.0.28000.3231').Path
+          $stamp = Get-ChildItem -LiteralPath $wdk -Recurse -File -Filter stampinf.exe
+          $native = $stamp | Where-Object { $_.Directory.Name -eq 'x64' } | Select-Object -First 1
+          if (-not $native) { $native = $stamp | Where-Object { $_.Directory.Name -eq 'x86' } | Select-Object -First 1 }
+          if (-not $native) { throw 'stampinf.exe absent du WDK épinglé' }
+          $toolDir = $native.Directory.FullName
+          $other = $stamp | Where-Object { $_.Directory.Name -eq 'x86' } | Select-Object -First 1
+          $x86 = if ($other) { $other.Directory.FullName } else { $toolDir }
+          $sdkTools = Get-ChildItem -LiteralPath $sdk -Recurse -File -Filter rc.exe | Where-Object {$_.Directory.Name -eq 'x64'} | Select-Object -First 1
+          if ($sdkTools) { $env:PATH = "$($sdkTools.Directory.FullName);$env:PATH" }
+          $env:PATH = "$toolDir;$x86;$env:PATH"
+          Write-Host "WDK stampinf : $($native.FullName)"
+          Write-Host "WDK bin x64 : $toolDir ; x86 : $x86"
+          Get-ChildItem -LiteralPath $wdk -Recurse -File -Include inf2cat.exe,infverif.exe | Select-Object -ExpandProperty FullName
+          & $msbuild upstream/audio/simpleaudiosample/SimpleAudioSample.sln /m /p:Configuration=Release /p:Platform=x64 /p:WindowsTargetPlatformVersion=10.0.28000.0 "/p:WDKBinRoot=$($native.Directory.Parent.FullName)" "/p:WDKBinRoot_x64=$toolDir" "/p:WDKBinRoot_x86=$x86" "/p:StampInfToolPath=$toolDir" /p:SignMode=Off /p:Inf2CatUseLocalTime=true /v:minimal
           if ($LASTEXITCODE -ne 0) {throw 'Compilation pilote échouée'}
           $sys = @(Get-ChildItem upstream/audio/simpleaudiosample -Recurse -Filter OmsAudio.sys)
           if (-not $sys.Count) {throw 'Binaire OMS absent'}
