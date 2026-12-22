@@ -86,3 +86,9 @@ test('renderer registers factory and imported sounds, routes to selected sink an
   await get('sbFiles').onchange({target:{files:[added]}});
   assert(actionList.some(a=>a.name==='nouveau.wav'));assert.equal(dbRows.size,2);
 });
+
+test('add sound tile uses native multi-file audio picker',()=>{
+  const html=read('index.html');
+  assert.match(html,/<label class="sound-add"[^>]*><span class="sound-add-icon" aria-hidden="true">\+<\/span>/);
+  assert.match(html,/<input id="sbFiles" type="file"[^>]*accept="audio\/\*[^"]*" multiple>/);
+});
