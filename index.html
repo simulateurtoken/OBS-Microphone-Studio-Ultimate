@@ -63,9 +63,52 @@
   <div class="sectionhead"><div><h3>Sound Alerts</h3><p>30 effets originaux prêts à jouer, et vos propres sons.</p></div><button class="secondary" data-goto="streamer">Configurer Stream Deck</button></div>
   <div class="panel">
     <div class="sound-toolbar"><label>Sortie audio<select id="sbOutput"><option value="">Par défaut</option></select></label><button id="sbScan" class="secondary">Actualiser les sorties</button><button id="sbStop" class="secondary">Arrêter les sons</button></div>
-    <p class="notice">Pour OBS, choisissez la sortie de votre câble audio virtuel (par ex. CABLE Input), puis ajoutez CABLE Output comme source de capture audio. Pour Discord ou les jeux, envoyez aussi votre voix vers ce même câble via Voice FX, puis sélectionnez CABLE Output comme microphone. Évitez les doublons et le retour audio. Commencez à faible volume.</p>
+    <p class="notice">Commencez à faible volume. Le tutoriel en bas de cette rubrique explique comment envoyer les sons vers OBS, Discord et les jeux.</p>
     <div class="sound-toolbar"><label class="sound-search">Rechercher un son<input id="sbSearch" type="search" placeholder="Prout, victoire, notification…"></label><label>Catégorie<select id="sbCategory"><option value="">Tous les sons</option><option>Humour</option><option>Réactions</option><option>Stream</option><option>Jeux</option><option>Effets</option><option>Personnels</option></select></label><label class="sound-import">Ajouter mes sons<input id="sbFiles" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.webm" multiple></label></div>
     <p id="sbStatus" role="status" class="statusline"></p><p id="sbCount" class="statusline"></p><div id="sbList" class="sound-grid"></div>
+  </div>
+  <div id="sbTutorial" class="panel">
+    <h3>Petit tuto : faire entendre les Sound Alerts</h3>
+    <p>Choisissez votre configuration selon l'endroit où vous souhaitez diffuser les sons.</p>
+    <details class="panel" open>
+      <summary><b>1. Préparer VB-CABLE</b></summary>
+      <ol>
+        <li>Installez VB-CABLE depuis VB-Audio si nécessaire, puis redémarrez Windows.</li>
+        <li>Dans Sound Alerts, cliquez sur <b>Actualiser les sorties</b> et choisissez <b>CABLE Input (VB-Audio Virtual Cable)</b> comme sortie audio.</li>
+        <li>Gardez votre casque comme sortie normale de Windows, Discord et du jeu. CABLE Output est le périphérique d'enregistrement qui reçoit les sons.</li>
+      </ol>
+    </details>
+    <details class="panel">
+      <summary><b>2. Faire entendre les sons en stream (OBS)</b></summary>
+      <ol>
+        <li>Dans OBS, Sources → + → <b>Capture d'entrée audio</b>. Nommez-la « Sound Alerts ».</li>
+        <li>Choisissez <b>CABLE Output (VB-Audio Virtual Cable)</b>, puis validez.</li>
+        <li>Jouez un son ici : le vumètre de la source doit bouger. Ajustez le volume, puis faites un court enregistrement de test.</li>
+        <li>Si vous souhaitez entendre vos alertes au casque, utilisez le monitoring audio OBS sur votre casque, jamais sur CABLE Input.</li>
+      </ol>
+      <p class="statusline">Pour le stream seul, conservez votre microphone physique comme source micro OBS. Ne capturez pas deux fois le même périphérique.</p>
+    </details>
+    <details class="panel">
+      <summary><b>3. Garder votre voix et vos sons dans Discord et les jeux</b></summary>
+      <ol>
+        <li>Ouvrez <b>Modificateur de voix</b>, puis <b>Détecter les périphériques</b>.</li>
+        <li>Choisissez votre microphone physique en entrée, CABLE Input en sortie et le profil <b>Naturelle</b>. Cliquez sur <b>Activer la voix</b> et ajustez progressivement le volume.</li>
+        <li>Dans Discord : Paramètres utilisateur → Voix &amp; Vidéo → périphérique d'entrée : <b>CABLE Output</b>. Conservez votre casque en sortie, puis faites le test du micro.</li>
+        <li>Dans le jeu : paramètres Audio / Chat vocal → microphone : <b>CABLE Output</b> si cette sélection est disponible. Sinon, configurez l'entrée Windows si le jeu utilise le périphérique par défaut. En appuyer-pour-parler, maintenez la touche prévue pendant le son.</li>
+        <li>Parlez et jouez une alerte pendant un test vocal : votre voix et vos sons doivent passer ensemble. Certains jeux et traitements du bruit peuvent atténuer les effets.</li>
+      </ol>
+      <p class="statusline">Si OBS reçoit déjà la voix et les alertes via CABLE Output, désactivez la source micro physique en doublon dans OBS. Ne renvoyez jamais Discord, le jeu ou le retour OBS dans CABLE Input. Respectez les règles du chat vocal et le confort des autres joueurs.</p>
+    </details>
+    <details class="panel">
+      <summary><b>4. Déclencher les sons avec Stream Deck</b></summary>
+      <ol>
+        <li>Dans Stream Deck / commandes, activez le pont local et copiez son jeton.</li>
+        <li>Dans le plugin OMS installé sur Stream Deck, renseignez le jeton, actualisez les actions et sélectionnez un son.</li>
+        <li>Appuyez sur la touche pour déclencher l'alerte sur la sortie audio configurée ici. Après ajout d'un son personnel, actualisez à nouveau les actions.</li>
+      </ol>
+      <button class="secondary" data-goto="streamer">Ouvrir les commandes Stream Deck</button>
+    </details>
+    <p class="notice">Si vous n'entendez rien : vérifiez la sortie Sound Alerts, le volume, le périphérique d'entrée du logiciel cible et le mode de chat vocal. Pour revenir à votre configuration habituelle, arrêtez Voice FX et sélectionnez votre microphone physique dans Discord et le jeu.</p>
   </div>
 </section>
 <section id="streamer" class="page"><div class="sectionhead"><h3>Stream Deck et commandes</h3></div><p class="notice">Les effets Sound Alerts, les sons personnels et les effets vocaux sont disponibles comme actions dans le plugin Stream Deck. Activez le pont local, puis actualisez les actions dans le plugin.</p><div class="panel"><h3>Raccourcis globaux</h3><label><input type="checkbox" id="hkEnable"> Activer les raccourcis globaux</label><p>Aucune touche par défaut. Cliquez sur Assigner puis pressez une combinaison. Les conflits sont signalés.</p><div id="hkList"></div><p id="hkStatus" role="status"></p></div><div class="panel"><h3>Stream Deck</h3><p>Plugin dédié : activez le pont local, puis copiez le jeton dans le plugin Stream Deck. Aucun raccourci nécessaire. Le jeton change après désactivation.</p><div class="actions"><button id="deckStart" class="primary">Activer le pont</button><button id="deckStop" class="secondary">Désactiver</button></div><p id="deckStatus">Pont désactivé.</p><input type="password" id="deckToken" readonly aria-label="Jeton Stream Deck"><button id="deckCopy" class="secondary">Copier le jeton</button></div><div class="panel"><h3>Mises à jour</h3><p id="updateStatus">Version 2.0 bêta · Vérifiez les mises à jour.</p><button class="secondary" id="updateCheck">Rechercher</button> <button class="primary" id="updateInstall" disabled>Installer et redémarrer</button></div></section><footer>OBS MICROPHONE STUDIO <span>Outil indépendant · Non affilié à OBS Project</span></footer>
