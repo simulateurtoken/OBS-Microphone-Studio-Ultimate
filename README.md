@@ -36,11 +36,9 @@ Dans OBS Studio : Outils → Paramètres du serveur WebSocket → activer le ser
 Conservez l'adresse locale `ws://127.0.0.1:4455`, vérifiez le port et utilisez le mot de passe configuré dans OBS.
 
 ## Confidentialité et sécurité
-- Le microphone n'est capturé que lorsque l'utilisateur clique sur Démarrer l'analyse ou Calibrer.
-- Le flux audio est traité localement et n'est pas enregistré ni envoyé à un serveur.
-- Le mot de passe OBS est transmis au processus local Electron et n'est pas sauvegardé par l'application.
-- L'application ne modifie OBS qu'après clic explicite et confirmation.
-- N'exposez pas le port WebSocket OBS sur Internet. Préférez la connexion locale.
+- Voir la [politique de confidentialité / Privacy Policy](PRIVACY.md) pour le traitement audio, le stockage local, Sound Alerts, Stream Deck, OBS et les mises à jour.
+- Voir la [politique de sécurité](SECURITY.md) pour les signalements et les précautions.
+- Les connexions OBS sont limitées à l'ordinateur local.
 
 ## Limites connues
 - Windows ne fournit pas toujours la marque/le modèle du microphone dans le nom du périphérique : la détection affiche le nom du pilote.
