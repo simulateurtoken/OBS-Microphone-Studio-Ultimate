@@ -20,6 +20,7 @@ Voir PUBLICATION.md pour la compilation, le plugin Stream Deck, le système GitH
 Pour construire un installateur Windows : `npm run dist`. Le fichier sera placé dans `dist`.
 
 ## Fonctions de cette version
+- Sound Alerts : 30 effets audio synthétisés originaux, filtrés par catégorie et recherche, volume individuel, import local de sons personnels, lecture et arrêt. Les sons sont disponibles comme actions du plugin Stream Deck existant et peuvent être routés vers OBS, Discord ou les jeux via une sortie audio virtuelle configurée. Aucun son tiers incorporé.
 - Recherche de microphones dans l’assistant avec cinq suggestions maximum, sans distinction de casse ou d’accents. Ajout, import/export et comparaison dans les outils repliables de l’assistant.
 - Assistant de réglage de départ.
 - Détection des entrées audio Windows via l'API média du navigateur intégré.
