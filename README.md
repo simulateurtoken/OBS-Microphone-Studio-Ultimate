@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/icon.png" alt="Microphone Studio Ultimate" width="104" height="104">
+<img src="docs/media/banner.webp" alt="Microphone Studio Ultimate — open source Windows audio tools, illustration de marque" width="100%">
 
 # Microphone Studio Ultimate
 
@@ -14,7 +14,7 @@ Assistant audio Windows gratuit et open source, conçu pour les utilisateurs d'O
 [![Source version](https://img.shields.io/badge/source-2.0.0--beta.2-F1B84A)](package.json)
 [![Windows CI](https://github.com/simulateurtoken/OBS-Microphone-Studio-Ultimate/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/simulateurtoken/OBS-Microphone-Studio-Ultimate/actions/workflows/ci.yml)
 
-[Français](#français) · [English](#english) · [Documentation](#documentation) · [Retours / Feedback](#communauté--community)
+[Site officiel / Website](https://oms-ultimate-public-edition.roanbag32.chatgpt.site) · [Français](#français) · [English](#english) · [Documentation](#documentation) · [Retours / Feedback](#communauté--community)
 
 </div>
 
@@ -125,6 +125,9 @@ Les tickets sont publics : aucune donnée personnelle, audio privé, identifiant
 
 | Document | Objectif / Purpose |
 | --- | --- |
+| [FAQ.md](FAQ.md) · [TUTORIALS.md](TUTORIALS.md) | Questions fréquentes et tutoriels / FAQ and tutorials |
+| [SITE_AUDIT.md](SITE_AUDIT.md) · [SIGNPATH_EVIDENCE.md](SIGNPATH_EVIDENCE.md) | Audit du site et état du dossier / Site audit and signing evidence |
+| [COMMUNITY_RESEARCH.md](COMMUNITY_RESEARCH.md) | Communautés et règles / Communities and rules |
 | [PRIVACY.md](PRIVACY.md) | Confidentialité / Privacy |
 | [SECURITY.md](SECURITY.md) | Signalements de sécurité / Security reporting |
 | [CODE_SIGNING.md](CODE_SIGNING.md) | Code signing policy (draft / en préparation) |

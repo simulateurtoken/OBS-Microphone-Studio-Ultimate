@@ -53,3 +53,7 @@ Les formulaires de tickets GitHub proposés dans `.github/ISSUE_TEMPLATE` permet
 | Après diffusion effective | Rassembler des liens de releases, tickets/contributions pertinents, téléchargements réels si disponibles, références et historique d'entretien. | Dossier de candidature exact, sans seuil de popularité inventé. |
 
 Aucun calendrier ne garantit une acceptation SignPath. [Messages à adapter](COMMUNITY_LAUNCH.md) uniquement après validation ; aucun envoi automatique.
+
+## Mise à jour du 23 décembre 2026
+
+Le site public existant a été révisé et l'ancienne route du binaire bêta non signé retirée. Consulter [SITE_AUDIT.md](SITE_AUDIT.md). Les [tutoriels](TUTORIALS.md), la [FAQ](FAQ.md) et les [communautés sélectionnées](COMMUNITY_RESEARCH.md) sont prêts. Cette mise à jour documentaire ne constitue pas un lancement binaire ni une preuve de téléchargement.

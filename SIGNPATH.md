@@ -90,3 +90,7 @@ Politique de signature (brouillon) : CODE_SIGNING.md
 Inventaire des licences et vérifications : LICENSE_AUDIT.md et RELEASE_CHECKLIST.md
 CI Windows : https://github.com/simulateurtoken/OBS-Microphone-Studio-Ultimate/actions/runs/51046160089
 Décrire les tests et limites sans prétendre à une certification inexistante.
+
+## Mise à jour du site et suivi de la candidature — 23 décembre 2026
+
+Voir [SIGNPATH_EVIDENCE.md](SIGNPATH_EVIDENCE.md) pour l'état des preuves, [SITE_AUDIT.md](SITE_AUDIT.md) pour la correction du site public, et [COMMUNITY_RESEARCH.md](COMMUNITY_RESEARCH.md) pour les pistes de retours autorisés. Le site présente le projet et a retiré l'ancien accès au binaire bêta non signé. Il ne prouve pas une distribution binaire conforme. La clarification sur une première version certifiée Store a été envoyée ; aucune approbation n'est attestée.
