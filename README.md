@@ -1,8 +1,15 @@
 # Microphone Studio Ultimate — projet open source (préparation)
 
-Ce dépôt contient le code source, pas un installateur certifié. La signature SignPath est en attente ; aucun EXE signé n’est publié.
+Ce dépôt contient le code source, pas un installateur certifié. La candidature et la signature SignPath sont en préparation ; aucune approbation ni publication d'EXE signé n'est attestée.
 
-Voir [SIGNPATH.md](SIGNPATH.md) pour le dossier de publication gratuite, [LICENSE](LICENSE) pour la licence et [SECURITY.md](SECURITY.md) pour la sécurité. La bêta existante reste non signée.
+Voir [SIGNPATH.md](SIGNPATH.md) pour la préparation SignPath, [LICENSE](LICENSE) pour la licence et [SECURITY.md](SECURITY.md) pour la sécurité. La bêta existante reste non signée.
+
+- [Code signing policy / Politique de signature (en préparation)](CODE_SIGNING.md)
+- [Inventaire des licences](LICENSE_AUDIT.md) et [provenance des composants](THIRD_PARTY.md)
+- [Checklist de validation Windows et de publication](RELEASE_CHECKLIST.md)
+- [Versions publiques](https://github.com/simulateurtoken/OBS-Microphone-Studio-Ultimate/releases) et [état des compilations](https://github.com/simulateurtoken/OBS-Microphone-Studio-Ultimate/actions)
+
+Les artefacts bêta CI signalés NOT-FOR-PUBLICATION ne constituent pas une version publique distribuable. Au 23 décembre 2026, aucune Release GitHub n'a été observée.
 
 # Microphone Studio Ultimate 2.0 bêta
 

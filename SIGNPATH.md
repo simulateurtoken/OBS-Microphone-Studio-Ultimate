@@ -1,10 +1,7 @@
 # Distribution gratuite open source — préparation SignPath
 
 ## État
-Ce dossier est basé sur 2.0.0-beta.2. Le code original est placé sous MIT dans
-cette copie. Ce n'est pas une nouvelle version binaire publiée ; le site privé
-sert toujours la bêta précédente, non signée. Aucun dépôt GitHub externe, compte
-SignPath ni certificat n'a été créé ou connecté.
+Le dépôt [simulateurtoken/OBS-Microphone-Studio-Ultimate](https://github.com/simulateurtoken/OBS-Microphone-Studio-Ultimate) est public ; le code original est déclaré sous MIT et la version source est 2.0.0-beta.2. Au 23 décembre 2026, aucune GitHub Release n'est observée et aucun installateur signé n'est attesté. La compilation Windows du 22 décembre a réussi ; les artefacts bêta de CI ne sont pas destinés à la publication. Le dossier de signature est en préparation, sans approbation confirmée.
 
 SignPath Foundation propose des certificats aux projets open source admissibles.
 La candidature nécessite notamment une licence OSI, un dépôt public, une
@@ -20,18 +17,15 @@ les conditions, l'accès et les approbations. Ne transmettre aucun secret
 ni document d'identité à l'assistant, et ne contourner aucune protection Windows.
 
 ## Avant la candidature
-1. Examiner LICENSE et THIRD_PARTY.md et confirmer les droits sur les sources,
+1. Examiner LICENSE, THIRD_PARTY.md et [LICENSE_AUDIT.md](LICENSE_AUDIT.md) et confirmer les droits sur les sources,
    les ressources et les composants tiers. Vérifier la compatibilité des
    licences et les marques ; publier les notices et le SBOM.
-2. Créer un dépôt public GitHub sous le compte du mainteneur, avec une branche
-   main protégée (revue des contributions et contrôle CI). Importer ce dossier,
-   sans node_modules, exécutables, secrets, données locales ou identifiants.
-   Lancer CI sur Windows et compléter les tests physiques de PUBLICATION.md.
+2. Le dépôt public est créé. Vérifier la protection de main, la revue des contributions, l'authentification multifacteur et les contrôles CI avec le mainteneur. Compléter les tests physiques dans [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). Ne pas ajouter de secrets ni de données locales au dépôt.
 3. Vérifier les alertes npm résiduelles et régler les problèmes de compilation
    avant distribution. Ne pas utiliser les artefacts non signés pour contourner
    les avertissements. Le mainteneur devra convenir avec SignPath d'une version
    publique initiale acceptable ; ne pas présenter cette bêta comme certifiée.
-4. Activer les rapports de sécurité privés, établir un processus de maintenance
+4. Vérifier la [politique de signature](CODE_SIGNING.md) et les contrôles de confidentialité, activer les rapports de sécurité privés si possible, établir un processus de maintenance
    et remplir le formulaire de candidature depuis https://signpath.org/.
    Présenter le code et la page de téléchargement, documenter la confidentialité.
    Aucun rôle ou historique de maintenance fictif.
@@ -86,9 +80,13 @@ Projet : Microphone Studio Ultimate (indépendant d'OBS Project et d'Elgato).
 Objet : assistant Windows pour le réglage de microphones dans OBS, diagnostic
 et effets audio locaux, soundboard, profils, commandes Stream Deck locales.
 Licence proposée : MIT pour les sources originales.
-Dépôt public : [à compléter après création]
+Dépôt public : https://github.com/simulateurtoken/OBS-Microphone-Studio-Ultimate
 Page officielle : [à compléter après mise en ligne publique]
-Historique de versions : [liens vers les vraies releases]
+Historique de versions : aucune Release GitHub observée au 23 décembre 2026 ; compléter avec les liens vers les versions réellement distribuées. Ne pas soumettre ce brouillon comme dossier complet.
 Mainteneur et rôle : [identité/compte réel du responsable]
 Politique de sécurité : SECURITY.md
+Politique de confidentialité : PRIVACY.md
+Politique de signature (brouillon) : CODE_SIGNING.md
+Inventaire des licences et vérifications : LICENSE_AUDIT.md et RELEASE_CHECKLIST.md
+CI Windows : https://github.com/simulateurtoken/OBS-Microphone-Studio-Ultimate/actions/runs/51046160089
 Décrire les tests et limites sans prétendre à une certification inexistante.
