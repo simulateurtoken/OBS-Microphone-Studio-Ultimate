@@ -20,3 +20,8 @@
   service externe ou compte éditeur n'est connecté. Aucune signature émise.
 - Le paquet livré est un projet source, pas un programme exécutable ni une
   candidature soumise. La version beta.2 du site reste inchangée.
+
+
+## Retour d'usage externe — consigné le 23 décembre 2026
+
+Voir [rapport utilisateur 001](USER_TEST_001.md) : usage déclaré en direct durant environ 3 à 4 heures sous Windows 10 avec un micro-casque Razer, plusieurs effets et tonalités testés, aucun bug signalé. Version exacte non confirmée ; il ne s'agit pas d'une vérification indépendante des sources courantes ni d'une validation d'installation ou de signature.
