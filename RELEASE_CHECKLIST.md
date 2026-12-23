@@ -13,7 +13,7 @@ Cette liste concerne Microphone Studio Ultimate 2.0.0-beta.2 et les futures vers
 - [ ] Politique de signature, responsables et contrôles d'approbation confirmés.
 - [ ] MFA, protections de branche et accès SignPath vérifiés par le responsable (ne publier aucun secret).
 - [ ] Historique de versions réellement distribuées documenté. La [rubrique Releases](https://github.com/simulateurtoken/OBS-Microphone-Studio-Ultimate/releases) ne contient aucune release observée au 23 décembre.
-- [ ] Réputation et communauté authentiques documentées.
+- [ ] Réputation et communauté authentiques documentées. Premier retour externe déclaré : [rapport utilisateur 001 (23 décembre 2026)](USER_TEST_001.md). Ce témoignage ne suffit pas à valider le critère de réputation ou le binaire courant.
 
 ## Tests réels Windows
 
