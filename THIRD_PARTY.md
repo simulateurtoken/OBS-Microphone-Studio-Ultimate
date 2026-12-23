@@ -12,3 +12,7 @@ n’est ni affilié ni approuvé par ces éditeurs. Aucun son commercial ni pilo
 audio virtuel n'est fourni. Le plugin fourni est du code original et n'embarque
 pas le logiciel Stream Deck. Examiner les licences réelles et les ressources
 avant soumission à SignPath ; aucune approbation ne peut être présumée.
+
+## Inventaire et validation
+
+Consulter [LICENSE_AUDIT.md](LICENSE_AUDIT.md) pour le relevé exhaustif des métadonnées déclarées dans le verrou npm au 23 décembre 2026. Ce relevé distingue les dépendances de production et de développement ; il ne remplace pas l'inspection des licences des fichiers effectivement redistribués. Le SBOM du workflow SignPath ne sera produit que si ce workflow est exécuté après configuration. Vérifier son contenu, les notices des binaires Electron/Chromium/NSIS et les ressources avant diffusion, conformément à [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
