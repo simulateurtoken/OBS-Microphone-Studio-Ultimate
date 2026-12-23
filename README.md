@@ -7,6 +7,8 @@ Voir [SIGNPATH.md](SIGNPATH.md) pour la préparation SignPath, [LICENSE](LICENSE
 - [Code signing policy / Politique de signature (en préparation)](CODE_SIGNING.md)
 - [Inventaire des licences](LICENSE_AUDIT.md) et [provenance des composants](THIRD_PARTY.md)
 - [Checklist de validation Windows et de publication](RELEASE_CHECKLIST.md)
+- [Contribuer et transmettre un retour](CONTRIBUTING.md) : les retours sont volontaires, sans données personnelles.
+- [Plan de préparation de la distribution](LAUNCH_PLAN.md) : aucune mise à disposition binaire signée annoncée.
 - [Versions publiques](https://github.com/simulateurtoken/OBS-Microphone-Studio-Ultimate/releases) et [état des compilations](https://github.com/simulateurtoken/OBS-Microphone-Studio-Ultimate/actions)
 
 Les artefacts bêta CI signalés NOT-FOR-PUBLICATION ne constituent pas une version publique distribuable. Au 23 décembre 2026, aucune Release GitHub n'a été observée.
