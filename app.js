@@ -9,13 +9,16 @@ const keyMic = m => normalize(m.brand)+':'+normalize(m.model);
 const known = new Set(initialMics.map(keyMic));
 for(const [brand,model,type,capsule] of EXTRA_MICS){const m={brand,model,type,capsule};if(!known.has(keyMic(m))){known.add(keyMic(m));initialMics.push({...m,id:'base-ext-'+keyMic(m)});}}
 initialMics.unshift({id:'base-universal',brand:'Universel',model:'Micro non référencé / entrée audio',type:'Inconnu',capsule:'Inconnu'});
-let mics=[...initialMics,...JSON.parse(localStorage.getItem('customMics')||'[]')], profiles=JSON.parse(localStorage.getItem('obsProfiles')||'[]'), latest=null;
+function readList(key,validate){try{const raw=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(raw))return raw.filter(validate);}catch{}return [];}
+const validMic=m=>m&&['id','brand','model','type','capsule'].every(k=>typeof m[k]==='string');
+const validProfile=p=>p&&typeof p.name==='string'&&typeof p.date==='string'&&Number.isFinite(p.id)&&p.data&&Array.isArray(p.data.list);
+let mics=[...initialMics,...readList('customMics',validMic)], profiles=readList('obsProfiles',validProfile), latest=null;
 const $=id=>document.getElementById(id);
 function page(name){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('show',p.id===name));document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===name));$('pageTitle').textContent=({dashboard:'Tableau de bord',assistant:'Assistant de réglage',devices:'Micros connectés',obs:'Connexion OBS',chain:'Chaîne de filtres OBS',profiles:'Mes profils',eq:'Égaliseur et diagnostic',voicefx:'Voice FX Studio',soundalerts:'Sound Alerts',streamer:'Stream Deck et commandes'})[name];closeMicPickers();if(name==='profiles')renderProfiles();if(name==='devices')detectDevices();if(name==='eq')drawEQ();}
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>page(b.dataset.page));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>page(b.dataset.goto));
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 $('addMicBtn').onclick=()=>$('micForm').classList.toggle('hidden');
-$('saveMic').onclick=()=>{let brand=$('newBrand').value.trim(),model=$('newModel').value.trim();if(!brand||!model)return alert('Renseignez la marque et le modèle.');let arr=JSON.parse(localStorage.getItem('customMics')||'[]');arr.push({id:'custom'+Date.now(),brand,model,type:$('newType').value,capsule:$('newCapsule').value});localStorage.setItem('customMics',JSON.stringify(arr));mics=[...initialMics,...arr];$('newBrand').value=$('newModel').value='';$('micForm').classList.add('hidden');refreshMicCount();};
+$('saveMic').onclick=()=>{let brand=$('newBrand').value.trim(),model=$('newModel').value.trim();if(!brand||!model)return alert('Renseignez la marque et le modèle.');let arr=readList('customMics',validMic);arr.push({id:'custom'+Date.now(),brand,model,type:$('newType').value,capsule:$('newCapsule').value});localStorage.setItem('customMics',JSON.stringify(arr));mics=[...initialMics,...arr];$('newBrand').value=$('newModel').value='';$('micForm').classList.add('hidden');refreshMicCount();};
 // Keep the full database; only render up to five relevant suggestions.
 function findMicSuggestions(query, source=mics){
   const q=normalize(query);
@@ -114,6 +117,8 @@ refreshMicCount();renderChain();renderProfiles();
 // Détection des périphériques et analyse locale du signal audio
 let voiceCollect=null, measuredVoice=null, measuredNoise=null;
 let activeStream=null, audioCtx=null, analyser=null, raf=null, noiseSamples=[], calibrating=false, selectedMicDevice=null;
+let monitorSession,noiseTimer=null,voiceTimer=null;
+function getMonitorSession(){return monitorSession??=createAudioSession(message=>{clearTimeout(noiseTimer);clearTimeout(voiceTimer);noiseTimer=voiceTimer=null;calibrating=false;voiceCollect=null;if(raf)cancelAnimationFrame(raf);raf=null;analyser=activeStream=audioCtx=null;$('analysisStatus').textContent=message;});}
 async function detectDevices(){
   if(!navigator.mediaDevices?.enumerateDevices){$('deviceList').textContent='API audio indisponible sur cette plateforme.';return;}
   try{
@@ -127,15 +132,15 @@ async function detectDevices(){
 $('allowMic').onclick=async()=>{try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());await detectDevices();$('analysisStatus').textContent='Autorisation accordée. Sélectionnez une entrée.';}catch(e){$('analysisStatus').textContent='Accès refusé ou indisponible : '+e.message;}};
 $('refreshDevices').onclick=detectDevices;
 async function startAudio(){
-  await stopAudio();
+ const session=getMonitorSession(),run=session.begin();if(!run)return;
+ $('analysisStatus').textContent='Ouverture du microphone…';
+ try{
   const id=$('analysisDevice').value;
-  try{
-    activeStream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-    audioCtx=new AudioContext();const source=audioCtx.createMediaStreamSource(activeStream);
-    analyser=audioCtx.createAnalyser();analyser.fftSize=2048;source.connect(analyser);
-    $('analysisStatus').textContent='Analyse active. Parlez à votre distance habituelle.';
-    drawAudio();
-  }catch(e){$('analysisStatus').textContent='Impossible d’ouvrir le microphone : '+e.message;}
+  activeStream=session.attach(run,'streams',await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false}}));
+  audioCtx=session.attach(run,'contexts',new AudioContext());const source=audioCtx.createMediaStreamSource(activeStream);
+  analyser=audioCtx.createAnalyser();analyser.fftSize=2048;source.connect(analyser);
+  $('analysisStatus').textContent='Analyse active. Parlez à votre distance habituelle.';drawAudio();
+ }catch(e){session.fail(run,'Impossible d’ouvrir le microphone : '+e.message);}
 }
 function drawAudio(){
   const data=new Float32Array(analyser.fftSize),canvas=$('audioCanvas'),ctx=canvas.getContext('2d');
@@ -150,13 +155,14 @@ function drawAudio(){
     raf=requestAnimationFrame(tick);
   };tick();
 }
-async function stopAudio(){calibrating=false;voiceCollect=null;if(raf)cancelAnimationFrame(raf);raf=null;if(analyser)analyser=null;if(activeStream){activeStream.getTracks().forEach(t=>t.stop());activeStream=null;}if(audioCtx){try{await audioCtx.close();}catch{}audioCtx=null;}}
+function stopAudio(){monitorSession?.stop('Analyse arrêtée.');}
 $('startMonitor').onclick=startAudio;$('stopMonitor').onclick=async()=>{await stopAudio();$('analysisStatus').textContent='Analyse arrêtée.';};
-$('calibrate').onclick=async()=>{if(!analyser){await startAudio();if(!analyser)return;}noiseSamples=[];calibrating=true;$('analysisStatus').textContent='Calibration : restez silencieux pendant quelques secondes…';let ms=Number($('calibrationTime').value)*1000;setTimeout(()=>{calibrating=false;if(noiseSamples.length){let sorted=[...noiseSamples].sort((a,b)=>a-b),mid=sorted[Math.floor(sorted.length*.5)];measuredNoise=mid;$('noiseValue').textContent=mid.toFixed(1)+' dBFS';$('analysisStatus').textContent='Bruit de fond estimé. Parlez maintenant pour vérifier le contraste voix/bruit.';}},ms);};
+$('calibrate').onclick=async()=>{if(!analyser){await startAudio();if(!analyser)return;}clearTimeout(noiseTimer);noiseSamples=[];calibrating=true;$('analysisStatus').textContent='Calibration : restez silencieux pendant quelques secondes…';let ms=Number($('calibrationTime').value)*1000;noiseTimer=setTimeout(()=>{noiseTimer=null;calibrating=false;if(noiseSamples.length){let sorted=[...noiseSamples].sort((a,b)=>a-b),mid=sorted[Math.floor(sorted.length*.5)];measuredNoise=mid;$('noiseValue').textContent=mid.toFixed(1)+' dBFS';$('analysisStatus').textContent='Bruit de fond estimé. Parlez maintenant pour vérifier le contraste voix/bruit.';}},ms);};
 
 // OBS WebSocket : demande confirmation explicite avant modification
 let obsIsConnected=false;
 function setObsStatus(ok){obsIsConnected=ok;$('obsStatus').innerHTML=`<i style="background:${ok?'#80c342':'#777'}"></i> ${ok?'CONNECTÉ':'DÉCONNECTÉ'}`;}
+if(typeof window!=='undefined')window.studio?.onOBSStatus?.(r=>{setObsStatus(r.ok);$('obsMessage').textContent=r.message;if(!r.ok)$('obsInput').innerHTML='';});
 $('connectOBS').onclick=async()=>{let r=await window.studio.connectOBS({address:$('obsAddress').value,password:$('obsPassword').value});setObsStatus(r.ok);$('obsMessage').textContent=r.ok?`Connexion réussie · OBS ${r.obsVersion}`:'Connexion impossible : '+r.error; if(r.ok)loadObsInputs();};
 $('disconnectOBS').onclick=async()=>{await window.studio.disconnectOBS();setObsStatus(false);$('obsMessage').textContent='Connexion fermée.';};
 async function loadObsInputs(){let r=await window.studio.getOBSInputs();if(!r.ok){$('obsMessage').textContent=r.error;return;}$('obsInput').innerHTML=r.inputs.map(x=>`<option value="${esc(x.inputName)}">${esc(x.inputName)}</option>`).join('')||'<option value="">Aucune source micro trouvée</option>';$('obsMessage').textContent=`${r.inputs.length} source(s) audio potentielle(s) trouvée(s).`;}
@@ -178,7 +184,7 @@ $('applyOBS').onclick=async()=>{
   $('obsMessage').textContent=r.ok?`${r.count} filtres appliqués ou actualisés sur ${inputName}. Vérifiez les niveaux et écoutez un enregistrement.`:'Échec : '+r.error;
 };
 
-$('voiceTest').onclick=async()=>{if(!analyser)await startAudio();if(!analyser||voiceCollect)return;voiceCollect=[];$('voiceResult').textContent='Parlez normalement pendant 8 secondes.';setTimeout(()=>{const a=voiceCollect;voiceCollect=null;if(!a||a.length<30)return;const sorted=a.map(x=>x.db).sort((a,b)=>a-b);measuredVoice=sorted[Math.floor(sorted.length*.8)];const peak=Math.max(...a.map(x=>x.peak));$('voiceResult').textContent=`Voix (80e percentile RMS) : ${measuredVoice.toFixed(1)} dBFS ; crête : ${peak.toFixed(1)} dBFS. ${peak>-.5?'Risque de saturation : baissez le gain matériel.':''}`;},8000);};
+$('voiceTest').onclick=async()=>{if(!analyser)await startAudio();if(!analyser||voiceCollect)return;voiceCollect=[];$('voiceResult').textContent='Parlez normalement pendant 8 secondes.';voiceTimer=setTimeout(()=>{voiceTimer=null;const a=voiceCollect;voiceCollect=null;if(!a||a.length<30)return;const sorted=a.map(x=>x.db).sort((a,b)=>a-b);measuredVoice=sorted[Math.floor(sorted.length*.8)];const peak=Math.max(...a.map(x=>x.peak));$('voiceResult').textContent=`Voix (80e percentile RMS) : ${measuredVoice.toFixed(1)} dBFS ; crête : ${peak.toFixed(1)} dBFS. ${peak>-.5?'Risque de saturation : baissez le gain matériel.':''}`;},8000);};
 $('useCalibration').onclick=()=>{if(measuredVoice===null||measuredNoise===null)return alert('Mesurez le bruit et la voix avant de continuer.');if(measuredVoice-measuredNoise<15)return alert('Contraste voix/bruit insuffisant : rapprochez le micro ou réduisez le bruit.');const open=Math.max(-60,Math.min(-15,Math.round(measuredNoise+10)));calibration={open,close:open-5,threshold:Math.max(-40,Math.min(-6,Math.round(measuredVoice+6)))};page('assistant');$('generate').click();};
 $('backupOBS').onclick=async()=>{const inputName=$('obsInput').value;if(!inputName)return;const r=await window.studio.backup(inputName);if(!r.ok)return alert(r.error);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));a.download='obs-filtres-sauvegarde.json';a.click();URL.revokeObjectURL(a.href);};
 
@@ -189,12 +195,25 @@ function drawEQ(){const c=$('eqCanvas'),x=c.getContext('2d'),w=c.width,h=c.heigh
 $('eqControls').innerHTML=bands.map((b,i)=>`<label>${b.f} Hz <input type="range" min="-9" max="9" step="0.5" value="${b.g}" data-band="${i}"><span id="band${i}">${b.g} dB</span></label>`).join('');document.querySelectorAll('[data-band]').forEach(e=>e.oninput=()=>{const i=+e.dataset.band;bands[i].g=+e.value;$('band'+i).textContent=e.value+' dB';drawEQ();});
 $('eqReset').onclick=()=>{bands.forEach((b,i)=>{b.g=0;document.querySelector(`[data-band="${i}"]`).value=0;$('band'+i).textContent='0 dB';});drawEQ();};
 $('eqCopy').onclick=()=>navigator.clipboard.writeText($('eqText').textContent).catch(()=>alert($('eqText').textContent));
-async function stopEQ(){if(eqStream)eqStream.getTracks().forEach(t=>t.stop());eqStream=null;if(eqCtx)await eqCtx.close();eqCtx=null;eqNodes=[];}
-$('eqListen').onclick=async()=>{if(eqCtx)return;if(!confirm('Utilisez un casque, pas des enceintes, pour éviter le larsen. Activer le retour audio ?'))return;try{eqStream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:$('analysisDevice').value?{exact:$('analysisDevice').value}:undefined,echoCancellation:false,autoGainControl:false,noiseSuppression:false}});eqCtx=new AudioContext();let n=eqCtx.createMediaStreamSource(eqStream);for(const b of bands){const f=eqCtx.createBiquadFilter();f.type='peaking';f.frequency.value=b.f;f.Q.value=b.q;f.gain.value=b.g;n.connect(f);n=f;eqNodes.push(f);}const g=eqCtx.createGain();g.gain.value=.2;n.connect(g);g.connect(eqCtx.destination);$('eqStatus').textContent='Retour audio actif, volume réduit.';}catch(e){await stopEQ();$('eqStatus').textContent=e.message;}};
-$('eqStop').onclick=async()=>{await stopEQ();$('eqStatus').textContent='Retour arrêté.';};
+let eqSession;
+function getEQSession(){return eqSession??=createAudioSession(message=>{eqStream=eqCtx=null;eqNodes=[];$('eqStatus').textContent=message;});}
+function stopEQ(){eqSession?.stop('Retour arrêté.');}
+$('eqListen').onclick=async()=>{
+ const session=getEQSession();if(session.hasSession())return;
+ if(!confirm('Utilisez un casque, pas des enceintes, pour éviter le larsen. Activer le retour audio ?'))return;
+ const run=session.begin();try{
+  eqStream=session.attach(run,'streams',await navigator.mediaDevices.getUserMedia({audio:{deviceId:$('analysisDevice').value?{exact:$('analysisDevice').value}:undefined,echoCancellation:false,noiseSuppression:false}}));
+  eqCtx=session.attach(run,'contexts',new AudioContext());let n=eqCtx.createMediaStreamSource(eqStream);
+  for(const b of bands){const f=eqCtx.createBiquadFilter();f.type='peaking';f.frequency.value=b.f;f.Q.value=b.q;f.gain.value=b.g;n.connect(f);n=f;eqNodes.push(f);}
+  const g=eqCtx.createGain();g.gain.value=.2;n.connect(g);g.connect(eqCtx.destination);$('eqStatus').textContent='Retour audio actif, volume réduit.';
+ }catch(e){session.fail(run,e.message);}
+};
+$('eqStop').onclick=stopEQ;
+if(typeof window!=='undefined')window.addEventListener?.('pagehide',()=>{stopAudio();stopEQ();});
+if(typeof navigator!=='undefined')navigator.mediaDevices?.addEventListener?.('devicechange',()=>{if(monitorSession?.hasSession())monitorSession.stop('Périphériques modifiés. Redémarrez manuellement.');if(eqSession?.hasSession())eqSession.stop('Périphériques modifiés. Redémarrez manuellement.');});
 $('diagnose').onclick=()=>{if(measuredVoice===null||measuredNoise===null){$('diagnostic').textContent='Effectuez les tests de bruit et de voix dans Micros connectés.';return;}const contrast=measuredVoice-measuredNoise;$('diagnostic').textContent=`Contraste voix/bruit : ${contrast.toFixed(1)} dB. ${contrast<15?'Rapprochez le micro et réduisez les bruits de la pièce.':'Contraste exploitable.'} ${measuredVoice<-35?'Niveau vocal faible : vérifiez le gain matériel.':measuredVoice>-12?'Niveau vocal élevé : vérifiez les crêtes.':'Niveau vocal intermédiaire.'} Diagnostic statistique local, sans IA générative.`;};
-$('restoreFile').onchange=async e=>{try{const backup=JSON.parse(await e.target.files[0].text());const sourceName=$('obsInput').value;if(!sourceName||backup.sourceName!==sourceName)throw Error('Sélectionnez la source originale de la sauvegarde.');if(!confirm('Remplacer les filtres de cette source par la sauvegarde ? Une copie de secours sera conservée en mémoire.'))return;const r=await window.studio.restore({sourceName,filters:backup.filters});$('obsMessage').textContent=r.ok?'Restauration terminée.':'Restauration : '+r.error;}catch(err){alert(err.message);}finally{e.target.value='';}};
+$('restoreFile').onchange=async e=>{try{const file=e.target.files[0];if(!file||file.size>5000000)throw Error('Sauvegarde absente ou trop volumineuse.');const backup=JSON.parse(await file.text());const sourceName=$('obsInput').value;if(!sourceName||backup.sourceName!==sourceName)throw Error('Sélectionnez la source originale de la sauvegarde.');if(!confirm('Remplacer les filtres de cette source par la sauvegarde ? Une copie de secours sera conservée en mémoire.'))return;const r=await window.studio.restore({sourceName,filters:backup.filters});$('obsMessage').textContent=r.ok?'Restauration terminée.':'Restauration : '+r.error;}catch(err){alert(err.message);}finally{e.target.value='';}};
 $('compare').onclick=()=>{if(!requireMicSelection('compareA')||!requireMicSelection('compareB'))return;const a=mics.find(m=>m.id===$('compareA').value),b=mics.find(m=>m.id===$('compareB').value);$('comparison').textContent=[a,b].map(m=>`${m.brand} ${m.model} — ${m.type}, ${m.capsule}. ${m.capsule==='Dynamique'?'Commencer près du micro, vérifier le gain.':'Vérifier le bruit ambiant et la distance.'}`).join('\n');};
 
-$('catalogImport').onchange=async e=>{try{const file=e.target.files[0];if(!file||file.size>5000000)throw Error('Fichier trop volumineux');const data=JSON.parse(await file.text());if(!Array.isArray(data)||data.length>10000)throw Error('Tableau attendu');const custom=JSON.parse(localStorage.getItem('customMics')||'[]');const seen=new Set(mics.map(keyMic));let n=0;for(const m of data){if(!m||!['brand','model','type','capsule'].every(k=>typeof m[k]==='string'&&m[k].trim()&&m[k].length<=120))continue;if(seen.has(keyMic(m)))continue;seen.add(keyMic(m));custom.push({brand:m.brand,model:m.model,type:m.type,capsule:m.capsule,id:'custom-import-'+Date.now()+'-'+n++});}localStorage.setItem('customMics',JSON.stringify(custom));mics=[...initialMics,...custom];refreshMicCount();alert(n+' nouvelles références importées.');}catch(e){alert('Import impossible : '+e.message);}finally{e.target.value='';}};
+$('catalogImport').onchange=async e=>{try{const file=e.target.files[0];if(!file||file.size>5000000)throw Error('Fichier trop volumineux');const data=JSON.parse(await file.text());if(!Array.isArray(data)||data.length>10000)throw Error('Tableau attendu');const custom=readList('customMics',validMic);const seen=new Set(mics.map(keyMic));let n=0;for(const m of data){if(!m||!['brand','model','type','capsule'].every(k=>typeof m[k]==='string'&&m[k].trim()&&m[k].length<=120))continue;if(seen.has(keyMic(m)))continue;seen.add(keyMic(m));custom.push({brand:m.brand,model:m.model,type:m.type,capsule:m.capsule,id:'custom-import-'+Date.now()+'-'+n++});}localStorage.setItem('customMics',JSON.stringify(custom));mics=[...initialMics,...custom];refreshMicCount();alert(n+' nouvelles références importées.');}catch(e){alert('Import impossible : '+e.message);}finally{e.target.value='';}};
 $('catalogExport').onclick=()=>{const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify(mics.map(({brand,model,type,capsule})=>({brand,model,type,capsule})),null,2)],{type:'application/json'}));a.href=u;a.download='catalogue-microphones.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};

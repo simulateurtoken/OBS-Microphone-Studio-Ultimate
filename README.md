@@ -11,14 +11,14 @@ Assistant audio Windows gratuit et open source, conçu pour les utilisateurs d'O
 
 [![MIT License](https://img.shields.io/badge/license-MIT-7CB342)](LICENSE)
 [![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-2271B1)](#compatibilité--compatibility)
-[![Source version](https://img.shields.io/badge/source-2.0.0--beta.2-F1B84A)](package.json)
+[![Source version](https://img.shields.io/badge/source-2.0.0--beta.3-F1B84A)](package.json)
 [![Windows CI](https://github.com/simulateurtoken/OBS-Microphone-Studio-Ultimate/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/simulateurtoken/OBS-Microphone-Studio-Ultimate/actions/workflows/ci.yml)
 
 [Site officiel / Website](https://oms-ultimate-public-edition.roanbag32.chatgpt.site) · [Français](#français) · [English](#english) · [Documentation](#documentation) · [Retours / Feedback](#communauté--community)
 
 </div>
 
-> **État de distribution / Distribution status** — Le code source est public. La distribution d'un installateur Windows signé est en préparation : aucune Release GitHub signée et vérifiée n'est actuellement attestée. Public source code is available; a verified signed Windows installer is not yet available. Les artefacts CI `NOT-FOR-PUBLICATION` ne sont pas distribuables.
+> **État de distribution / Distribution status** — Le code source est public. La distribution d'un installateur Windows signé est en préparation : aucune Release GitHub signée et vérifiée n'est actuellement attestée. Public source code is available; a verified signed Windows installer is not yet available. La CI bêta.3 vérifie la compilation sans téléverser le binaire non signé. Les anciens artefacts CI `NOT-FOR-PUBLICATION` ne sont pas destinés à la distribution.
 
 ## Français
 

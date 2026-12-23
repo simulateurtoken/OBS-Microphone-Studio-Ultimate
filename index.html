@@ -10,7 +10,7 @@
   <button class="nav" data-page="obs">▣ &nbsp; Connexion OBS</button>
   <button class="nav" data-page="eq">≋ &nbsp; Égaliseur / diagnostic</button><button class="nav" data-page="chain">≋ &nbsp; Chaîne de filtres OBS</button>
   <button class="nav" data-page="voicefx">♫ &nbsp; Modificateur de voix</button><button class="nav" data-page="soundalerts">♫ &nbsp; Sound Alerts</button><button class="nav" data-page="streamer">▣ &nbsp; Stream Deck / commandes</button><button class="nav" data-page="profiles">▣ &nbsp; Mes profils</button>
-  <div class="sidebarbottom"><span class="dot"></span> Base locale · v2.0 beta.2</div>
+  <div class="sidebarbottom"><span class="dot"></span> Base locale · v2.0 beta.3</div>
 </aside>
 <main>
 <header><div><div class="eyebrow">CENTRE DE CONTRÔLE AUDIO</div><h1 id="pageTitle">Tableau de bord</h1></div><div class="topright"><span class="pill"><i></i> MODE HORS LIGNE</span><div class="avatar">MS</div></div></header>
@@ -63,7 +63,7 @@
   <div class="sectionhead"><div><h3>Sound Alerts</h3><p>30 effets originaux prêts à jouer, et vos propres sons.</p></div><button class="secondary" data-goto="streamer">Configurer Stream Deck</button></div>
   <div class="panel">
     <div class="sound-toolbar"><label>Sortie audio<select id="sbOutput"><option value="">Par défaut</option></select></label><button id="sbScan" class="secondary">Actualiser les sorties</button><button id="sbStop" class="secondary">Arrêter les sons</button></div>
-    <p class="notice">Commencez à faible volume. Le tutoriel en bas de cette rubrique explique comment envoyer les sons vers OBS, Discord et les jeux.</p>
+    <p class="notice">Commencez à faible volume. Deux sons simultanés maximum, volume de lecture réduit et bibliothèque personnelle limitée à 500 Mo. Le tutoriel en bas de cette rubrique explique comment envoyer les sons vers OBS, Discord et les jeux.</p>
     <div class="sound-toolbar"><label class="sound-search">Rechercher un son<input id="sbSearch" type="search" placeholder="Prout, victoire, notification…"></label><label>Catégorie<select id="sbCategory"><option value="">Tous les sons</option><option>Humour</option><option>Réactions</option><option>Stream</option><option>Jeux</option><option>Effets</option><option>Personnels</option></select></label><label class="sound-add" title="Choisir un ou plusieurs fichiers audio"><span class="sound-add-icon" aria-hidden="true">+</span><span>Ajouter mes sons</span><input id="sbFiles" type="file" aria-label="Ajouter des fichiers audio personnels" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.webm" multiple></label></div>
     <p id="sbStatus" role="status" class="statusline"></p><p id="sbCount" class="statusline"></p><div id="sbList" class="sound-grid"></div>
   </div>
@@ -112,4 +112,4 @@
   </div>
 </section>
 <section id="streamer" class="page"><div class="sectionhead"><h3>Stream Deck et commandes</h3></div><p class="notice">Les effets Sound Alerts, les sons personnels et les effets vocaux sont disponibles comme actions dans le plugin Stream Deck. Activez le pont local, puis actualisez les actions dans le plugin.</p><div class="panel"><h3>Raccourcis globaux</h3><label><input type="checkbox" id="hkEnable"> Activer les raccourcis globaux</label><p>Aucune touche par défaut. Cliquez sur Assigner puis pressez une combinaison. Les conflits sont signalés.</p><div id="hkList"></div><p id="hkStatus" role="status"></p></div><div class="panel"><h3>Stream Deck</h3><p>Plugin dédié : activez le pont local, puis copiez le jeton dans le plugin Stream Deck. Aucun raccourci nécessaire. Le jeton change après désactivation.</p><div class="actions"><button id="deckStart" class="primary">Activer le pont</button><button id="deckStop" class="secondary">Désactiver</button></div><p id="deckStatus">Pont désactivé.</p><input type="password" id="deckToken" readonly aria-label="Jeton Stream Deck"><button id="deckCopy" class="secondary">Copier le jeton</button></div><div class="panel"><h3>Mises à jour</h3><p id="updateStatus">Version 2.0 bêta · Vérifiez les mises à jour.</p><button class="secondary" id="updateCheck">Rechercher</button> <button class="primary" id="updateInstall" disabled>Installer et redémarrer</button></div></section><footer>OBS MICROPHONE STUDIO <span>Outil indépendant · Non affilié à OBS Project</span></footer>
-</main><script src="catalogue.js"></script><script src="app.js"></script><script src="voicefx.js"></script><script src="sound-alerts.js"></script><script src="streamer.js"></script></body></html>
+</main><script src="catalogue.js"></script><script src="audio-session.js"></script><script src="app.js"></script><script src="voicefx.js"></script><script src="sound-alerts.js"></script><script src="streamer.js"></script></body></html>

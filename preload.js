@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('studio', {
   connectOBS: (config) => ipcRenderer.invoke('obs:connect', config),
   disconnectOBS: () => ipcRenderer.invoke('obs:disconnect'),
+  onOBSStatus: (fn) => { ipcRenderer.on('obs:status', (_, data) => fn(data)); },
   getOBSInputs: () => ipcRenderer.invoke('obs:inputs'),
   applyOBSFilters: (payload) => ipcRenderer.invoke('obs:apply', payload),
   backup: (name) => ipcRenderer.invoke('obs:backup', name),
@@ -16,5 +17,5 @@ contextBridge.exposeInMainWorld('studio', {
   checkUpdate:()=>ipcRenderer.invoke('updates:check'),
   installUpdate:()=>ipcRenderer.invoke('updates:install'),
   onUpdate:fn=>ipcRenderer.on('updates:status',(_,data)=>fn(data)),
-  version: '2.0.0-beta.2'
+  version: '2.0.0-beta.3'
 });
