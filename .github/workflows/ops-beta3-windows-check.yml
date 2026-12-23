@@ -1,0 +1,53 @@
+name: Validation Windows beta 3 et retrait historique
+on:
+  push:
+    branches:
+      - 'ops/beta3-windows-check-20261223'
+permissions: {}
+jobs:
+  smoke:
+    if: github.repository == 'simulateurtoken/OBS-Microphone-Studio-Ultimate' && github.ref == 'refs/heads/ops/beta3-windows-check-20261223'
+    runs-on: windows-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Exécuter le vrai renderer Electron Windows (sans capture audio)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "$PWD/node_modules/electron/dist/electron.exe" -ArgumentList 'tests/windows-runtime-smoke.cjs' -NoNewWindow -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Test de démarrage Electron échoué : $($p.ExitCode)" }
+  cleanup:
+    if: github.repository == 'simulateurtoken/OBS-Microphone-Studio-Ultimate' && github.ref == 'refs/heads/ops/beta3-windows-check-20261223'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      actions: write
+    steps:
+      - name: Supprimer uniquement les 58 artefacts NSIS historiques approuvés
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo='simulateurtoken/OBS-Microphone-Studio-Ultimate'
+          ids=(17658721729 17658700756 17658582043 17658248393 17657211164 17657007043 17656615673 17656489663 17656285196 17656138629 17656062140 17656060678 17656056595 17654780665 17654754923 17654714001 17654669860 17654506230 17652643342 17652619162 17541751604 17540951611 17540782087 17540761992 17540415452 17539969280 17539787499 17538897738 17458772291 17457289152 17456730433 17454079929 17443346194 17443325272 17442850454 17442770224 17442331801 17442321180 17442090063 17442068046 17441910138 17441146708 17440770239 17440733852 17440577115 17440192488 17439990146 17438968114 17438529640 17437833045 17436902728 17392448435 17391640678 17391120059 17390728275 17390571580 17390457362 17389657837)
+          test "${#ids[@]}" -eq 58
+          for id in "${ids[@]}"; do
+            name="$(gh api "repos/$repo/actions/artifacts/$id" --jq .name)"
+            test "$name" = 'beta-unsigned-NOT-FOR-PUBLICATION'
+          done
+          for id in "${ids[@]}"; do
+            gh api --method DELETE "repos/$repo/actions/artifacts/$id" --silent
+            echo "Artefact historique retiré : $id"
+          done
+          echo '58 artefacts historiques retirés; MSIX et captures préservés.'
