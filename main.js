@@ -1,7 +1,7 @@
 const { app, BrowserWindow, ipcMain, globalShortcut } = require('electron');
 const path = require('path');
 const {pathToFileURL}=require('node:url');
-const {trustedFrame,localOBSAddress}=require('./security.cjs');
+const {trustedFrame}=require('./security.cjs');
 const pageURL=pathToFileURL(path.join(__dirname,'index.html')).href;
 let mainWindow;
 function trusted(event){return trustedFrame(event, mainWindow, pageURL);}
@@ -10,8 +10,8 @@ function on(channel,fn){ipcMain.on(channel,(event,...args)=>{if(trusted(event))f
 const {createBridge}=require('./bridge.cjs');
 const {installUpdates}=require('./updates.cjs');
 const OBSWebSocket = require('obs-websocket-js').default;
-let obs = null;
-let obsConnected = false;
+const {createOBSSession}=require('./obs-session.cjs');
+const obsSession=createOBSSession(()=>new OBSWebSocket(),data=>{if(mainWindow&&!mainWindow.isDestroyed())mainWindow.webContents.send('obs:status',data);});
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -31,69 +31,20 @@ function createWindow() {
   win.webContents.session.setPermissionCheckHandler((wc,permission,_origin,details)=>own(wc,details)&&allowed(permission,details));
   win.loadFile(path.join(__dirname,'index.html'));
 }
-handle('obs:connect', async (_event, { address, password }) => {
-  try {
-    if (obs) { try { await obs.disconnect(); } catch {} }
-    obs = new OBSWebSocket();
-    await obs.connect(localOBSAddress(address), typeof password==='string'?password:'');
-    obsConnected = true;
-    const v = await obs.call('GetVersion');
-    return { ok: true, obsVersion: v.obsVersion, websocketVersion: v.obsWebSocketVersion };
-  } catch (e) {
-    obsConnected = false;
-    return { ok: false, error: e.message };
-  }
-});
-handle('obs:disconnect', async () => {
-  try { if (obs) await obs.disconnect(); } catch {}
-  obsConnected = false; return { ok: true };
-});
-handle('obs:inputs', async () => {
-  if (!obsConnected || !obs) return { ok:false, error:'OBS n’est pas connecté.' };
-  try {
-    const r = await obs.call('GetInputList');
-    return { ok:true, inputs:r.inputs.filter(x => ['wasapi_input_capture','coreaudio_input_capture','pulse_input_capture','jack_input_capture'].includes(x.inputKind) || /mic|micro|audio|wave/i.test(x.inputName)) };
-  } catch(e) { return {ok:false,error:e.message}; }
-});
-handle('obs:backup', async (_, sourceName)=>{try{return {ok:true,sourceName,...await obs.call('GetSourceFilterList',{sourceName})};}catch(e){return {ok:false,error:e.message};}});
-handle('obs:apply', async (_event, { inputName, filters }) => {
-  if (!obsConnected || !obs) return {ok:false,error:'OBS n’est pas connecté.'};
-  try {
-    const existing = await obs.call('GetSourceFilterList', {sourceName:inputName});
-    const names = new Set(existing.filters.map(f => f.filterName));
-    for (const f of filters) {
-      if (!names.has(f.filterName)) {
-        await obs.call('CreateSourceFilter', {
-          sourceName:inputName, filterName:f.filterName,
-          filterKind:f.filterKind, filterSettings:f.filterSettings
-        });
-      } else {
-        await obs.call('SetSourceFilterSettings', {
-          sourceName:inputName, filterName:f.filterName, filterSettings:f.filterSettings, overlay:false
-        });
-        await obs.call('SetSourceFilterEnabled', {sourceName:inputName,filterName:f.filterName,filterEnabled:true});
-      }
-    }
-    return {ok:true, count:filters.length};
-  } catch(e) { return {ok:false,error:e.message}; }
-});
+handle('obs:connect',(_,payload)=>obsSession.connect(payload));
+handle('obs:disconnect',()=>obsSession.disconnect());
+handle('obs:inputs',()=>obsSession.inputs());
+handle('obs:backup',(_,sourceName)=>obsSession.backup(sourceName));
+handle('obs:apply',(_,payload)=>obsSession.apply(payload));
+handle('obs:restore',(_,payload)=>obsSession.restore(payload));
 app.whenReady().then(() => {
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on('window-all-closed', () => {
-  if (obsConnected && obs) { try { obs.disconnect(); } catch {} }
+  void obsSession.close();
   if (process.platform !== 'darwin') app.quit();
 });
-// Restore with rollback attempt. Never operate on another source implicitly.
-handle('obs:restore',async (_, {sourceName,filters})=>{
- if(!obsConnected||!obs)return {ok:false,error:'OBS déconnecté'};
- if(typeof sourceName!=='string'||!Array.isArray(filters)||filters.length>100||!filters.every(f=>f&&typeof f.filterName==='string'&&typeof f.filterKind==='string'&&f.filterSettings&&typeof f.filterSettings==='object'))return {ok:false,error:'Sauvegarde invalide'};
- let previous;
- async function replace(list){const current=await obs.call('GetSourceFilterList',{sourceName});for(const f of current.filters)await obs.call('RemoveSourceFilter',{sourceName,filterName:f.filterName});for(const f of [...list].sort((a,b)=>(a.filterIndex??0)-(b.filterIndex??0))){await obs.call('CreateSourceFilter',{sourceName,filterName:f.filterName,filterKind:f.filterKind,filterSettings:f.filterSettings});await obs.call('SetSourceFilterEnabled',{sourceName,filterName:f.filterName,filterEnabled:f.filterEnabled!==false});}for(const f of list)if(Number.isInteger(f.filterIndex))await obs.call('SetSourceFilterIndex',{sourceName,filterName:f.filterName,filterIndex:f.filterIndex});}
- try{previous=(await obs.call('GetSourceFilterList',{sourceName})).filters;await replace(filters);return {ok:true};}catch(e){let rollback='';if(previous)try{await replace(previous);rollback=' — état précédent restauré.';}catch(r){rollback=' — restauration de secours échouée : '+r.message;}return {ok:false,error:e.message+rollback};}
-});
-
 // Only explicit user assignments are registered.
 handle('shortcuts:set',(event, config)=>{
  globalShortcut.unregisterAll(); const failed=[];

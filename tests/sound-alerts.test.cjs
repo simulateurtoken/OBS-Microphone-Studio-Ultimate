@@ -77,9 +77,10 @@ test('renderer registers factory and imported sounds, routes to selected sink an
   await deckAction({id:'deck1',action:'sound:'+presets[0].id});
   assert.equal(audio[0].sink,'virtual-cable');assert.equal(audio[0].played,true);
   await deckAction({id:'deck2',action:'sound:custom-123'});
-  assert.equal(audio[1].sink,'virtual-cable');assert.equal(audio[1].played,true);
+  assert.equal(audio[1].sink,'virtual-cable');
+  await deckAction({id:'deck-limit',action:'sound:'+presets[1].id});assert.equal(audio.length,2);assert.equal(audio[1].volume,.15);assert.equal(audio[1].played,true);
   await deckAction({id:'deck3',action:'sounds:stop'});
-  assert(audio.every(a=>a.paused));assert.deepEqual(ack,[['deck1',true],['deck2',true],['deck3',true]]);
+  assert(audio.every(a=>a.paused));assert.deepEqual(ack,[['deck1',true],['deck2',true],['deck-limit',false],['deck3',true]]);
   get('sbSearch').value='prout';get('sbSearch').oninput();assert.equal(get('sbList').children.length,3);
   assert.equal(typeof shortcut,'function');
   const added=Object.assign(new Blob([Buffer.from(wave(presets[1].id))],{type:'audio/wav'}),{name:'nouveau.wav'});

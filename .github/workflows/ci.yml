@@ -22,8 +22,9 @@ jobs:
       - run: npm audit --audit-level=high
       - run: node scripts/signpath-build.cjs app
       - run: node scripts/signpath-build.cjs installer
-      - uses: actions/upload-artifact@v4
-        with:
-          name: beta-unsigned-NOT-FOR-PUBLICATION
-          path: dist/OBS-Microphone-Studio-Setup-*-x64.exe
-          if-no-files-found: error
+      - name: Vérifier la compilation sans distribuer de binaire
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem dist -Filter 'OBS-Microphone-Studio-Setup-*-x64.exe')
+          if ($files.Count -ne 1) { throw 'Installateur de test absent ou ambigu' }
+          Write-Host 'Compilation vérifiée ; aucun installateur non signé téléversé.'

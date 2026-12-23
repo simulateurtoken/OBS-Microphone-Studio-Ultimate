@@ -2,7 +2,7 @@
 
 **Project / Projet :** OBS Microphone Studio Ultimate  
 **Updated / Mise à jour :** 22 December 2026 / 22 décembre 2026  
-**Scope / Périmètre :** desktop application and its bundled Stream Deck integration, source version 2.0.0-beta.2 / application de bureau et intégration Stream Deck fournie, code source de la version 2.0.0-beta.2.
+**Scope / Périmètre :** desktop application and its bundled Stream Deck integration, source version 2.0.0-beta.3 / application de bureau et intégration Stream Deck fournie, code source de la version 2.0.0-beta.3.
 
 ## English
 
